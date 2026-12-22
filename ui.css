@@ -55,6 +55,7 @@
 }
 
 /* ---------- Base ---------- */
+[hidden]{display:none!important}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 html,body{margin:0;padding:0}
@@ -147,7 +148,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .pill-kt,.pill-ms,.code{background:none;padding:0;color:var(--ink-soft);font-weight:700;font-size:12.5px;display:inline-block;min-width:24px}
 
 /* ---------- Tables ---------- */
-.scrollx{overflow-x:auto}
+.scrollx{overflow-x:auto;position:relative}
 table{border-collapse:collapse;width:100%;font-size:14.5px}
 th{padding:0 12px 9px;font-weight:600;font-size:13px;color:var(--ink-soft);text-align:right;white-space:nowrap;border-bottom:1px solid var(--border-strong);background:var(--surface);vertical-align:bottom}
 td{padding:9px 12px;height:46px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
@@ -191,6 +192,7 @@ tr.grp-m>td.num{font:600 14.5px/1.3 var(--font-body);letter-spacing:0;color:var(
 .filters{margin-bottom:20px}
 .filters .search{width:290px}
 .filters .push{margin-left:auto}
+.range{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 .count{font-size:14px;color:var(--ink-soft)}
 .block{margin-top:36px}
 .block-head{display:flex;justify-content:space-between;align-items:center;gap:10px 20px;flex-wrap:wrap;margin-bottom:12px}
@@ -221,16 +223,17 @@ tr.grp-m>td.num{font:600 14.5px/1.3 var(--font-body);letter-spacing:0;color:var(
 .payout dd{margin:0;font:700 22px/1.15 var(--font-display);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .payout .op{flex:none;font:500 26px/1.05 var(--font-display);color:var(--strip-op);padding:0 18px 0 6px}
 .payout .net{text-align:right}
+.payout .sgn{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .payout .net dd{font-size:34px;font-weight:800;line-height:1}
 @container (max-width:980px){
   .payout dd{font-size:18px}.payout .net dd{font-size:26px}.payout .op{font-size:20px;padding:0 10px 0 2px}.payout{padding:20px 20px 22px}
 }
 @container (max-width:780px){
-  .payout{flex-direction:column;align-items:stretch;padding:20px}
+  .payout{flex-direction:column;align-items:stretch;padding:20px 20px 11px}
   .payout>div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--strip-line)}
-  .payout>div:last-of-type{padding-bottom:0}
   .payout dt{margin:0;font-size:15px}.payout dd{font-size:16px}
   .payout .op{display:none}
+  .payout .sgn{position:static;width:auto;height:auto;clip-path:none}
   .payout .net{order:-1;display:block;text-align:left;border-top:0;padding:0 0 16px}
   .payout .net dt{margin-bottom:4px}.payout .net dd{font-size:clamp(28px,8.6cqw,40px)}
 }
@@ -323,7 +326,7 @@ kbd{font:600 12px/1 var(--font-body);border:1px solid var(--border-strong);borde
 .cloud-status.error{background:#b3261e}
 .cloud-status button{background:none;color:#fff;border:1px solid #ffffff99;border-radius:6px;min-height:32px;padding:0 12px;font-weight:600}
 body.has-cloud-status{padding-top:var(--cloud-status-h,44px)}
-@media (min-width:901px){body.has-cloud-status #sidebar{top:var(--cloud-status-h,44px);height:calc(100vh - var(--cloud-status-h,44px))}}
+@media (min-width:1221px){body.has-cloud-status #sidebar{top:var(--cloud-status-h,44px);height:calc(100vh - var(--cloud-status-h,44px))}}
 
 /* Find anything (Ctrl K) */
 .finder{align-items:flex-start;padding-top:12vh}
@@ -377,27 +380,38 @@ body.has-cloud-status{padding-top:var(--cloud-status-h,44px)}
 .theme-toggle:hover{background:var(--surface-2);color:var(--ink)}
 
 /* ---------- Smaller screens ---------- */
+@media (max-width:1340px) and (min-width:641px){
+  td{padding:9px 8px}th{padding:0 8px 9px}
+  table{font-size:14px}
+  table.ledger .grp-sub{display:block;margin:0}
+  .row-actions{gap:12px}
+  .two{grid-template-columns:minmax(0,1fr) 300px;column-gap:36px}
+  .two.side{grid-template-columns:minmax(0,1fr) 344px}
+}
+@media (max-width:1240px) and (min-width:1221px){.two{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1180px){
   .two{gap:32px}.entry{gap:36px}
   #main{padding:26px 26px 60px}
 }
-@media (max-width:900px){
+@media (max-width:1220px){
   #app.active{display:block}
   #appbar{position:sticky;top:0;z-index:40;height:60px;display:flex;align-items:center;gap:10px;padding:0 14px 0 8px;background:var(--bg);border-bottom:1px solid var(--border)}
   body.has-cloud-status #appbar{top:var(--cloud-status-h,44px)}
   #appbar .tt{font:700 17px/1.2 var(--font-display);letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #appbar .sp{margin-left:auto}
-  #appbar .mod{margin-right:-2px}
+  #appbar .appbar-title{display:flex;align-items:center;gap:10px;min-width:0}
   #sidebar{position:fixed;inset:0 auto 0 0;width:min(316px,86vw);z-index:60;transform:translateX(-102%);visibility:hidden;transition:transform .2s ease,visibility 0s .2s;height:100dvh}
   body.nav-open{overflow:hidden}
   body.nav-open #sidebar{transform:none;visibility:visible;transition:transform .2s ease}
   body.nav-open #nav-shade{display:block;position:fixed;inset:0;z-index:55;background:rgba(15,17,22,.5);border:0}
   .nav-item{min-height:46px}.stop{min-height:42px}
   .nav-search kbd{display:none}
-  .two,.entry{grid-template-columns:minmax(0,1fr)}
+  #main.frame{height:calc(100dvh - 60px)}
+}
+@media (max-width:900px){
+  .two,.two.side,.entry{grid-template-columns:minmax(0,1fr)}
   .two{margin-top:28px}
   #main{padding:20px 16px 48px}
-  #main.frame{height:calc(100dvh - 60px)}
   .btn,.input,.date-input,.cs-search-input,.field input:not([type=checkbox]):not([type=file]),.field select,.field textarea,.filters input:not([type=checkbox]),.filters select,.topbar-actions select,.topbar-actions input:not([type=checkbox]):not([type=file]),.modal input:not([type=checkbox]):not([type=radio]):not([type=file]),.modal select,.modal textarea,.adj-row input,.adj-row select{min-height:46px}
   /* 16px stops iOS from zooming the page when a field is tapped */
   input,select,textarea{font-size:16px!important}
@@ -444,7 +458,8 @@ body.has-cloud-status{padding-top:var(--cloud-status-h,44px)}
   .entry-bar .net{font-size:22px}
   .toast-wrap{left:16px;right:16px;bottom:16px;align-items:stretch}
   .toast{max-width:none;justify-content:space-between}
-
+}
+@media (max-width:820px){
   /* Tables become short rows: title and amount on top, the rest under it. */
   table.rows,table.rows tbody,table.rows tfoot{display:block}
   table.rows thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -470,11 +485,92 @@ body.has-cloud-status{padding-top:var(--cloud-status-h,44px)}
   table.rows tr.bad-row>td{background:none}
   table.rows tfoot tr{border-bottom:0;border-top:1px solid var(--border-strong)}
   .grp-sub{display:block;margin:0}
-  .hide-s{display:none!important}
+  table.rows tr.grp:not(.grp-m)>td.x{grid-column:1/3;padding-bottom:4px}
+  .scrollx:has(>table.rows):not([style]){overflow:visible}
+  table.pick tr{grid-template-columns:34px minmax(0,1fr) auto}
+  table.pick td.ck{grid-column:1;grid-row:1/3}
+  table.pick td.t,table.pick td.m{grid-column:2}
+  table.pick td.a,table.pick td.s{grid-column:3}
+  table.pick td.x{grid-column:2/4}
+  table.rows .grp-btn{min-height:44px}
 }
 @media (min-width:641px){.only-s{display:none!important}}
+@media (max-width:640px){.hide-s{display:none!important}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{
   #sidebar,#appbar,.filters,.topbar-actions,.toast-wrap,.cloud-status,.row-actions,.entry-bar{display:none!important}
   #app.active{display:block}#main{padding:0;max-width:none}
 }
+
+/* ---------- One settled day (ledger row, reconciliation dialog) ---------- */
+.day-detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 48px;align-items:start}
+.day-detail .kv>div{padding:8px 0}
+.day-side{display:flex;flex-direction:column;gap:16px}
+.day-side h4{font-size:15px;font-weight:700;margin-bottom:4px}
+.day-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.day-add{margin-top:14px;max-width:760px;grid-template-columns:170px minmax(0,1fr) 140px auto}
+.modal .day-detail{grid-template-columns:1fr}
+.ledger-foot{display:flex;gap:10px 28px;flex-wrap:wrap;margin-top:18px}
+.all-clear{text-align:center;padding:52px 20px}
+.all-clear h2{font-size:22px;color:var(--good);margin-bottom:6px}
+@media (max-width:640px){
+  .day-detail{grid-template-columns:1fr}
+  .day-acts .btn{flex:1 1 140px}
+  .day-add{grid-template-columns:1fr}
+  .day-add select,.day-add .btn{grid-column:auto}
+  
+}
+.foot-note{margin-top:16px;font-size:13.5px;max-width:86ch}
+.date-step{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;gap:6px}
+.date-step .btn-icon{width:auto}
+.by-hand .field{max-width:320px}
+.by-hand .hint .link{min-height:0;padding:0;font-size:13px}
+.drop{outline:3px dashed var(--accent);outline-offset:-12px}
+label.btn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------- Dialog pieces ---------- */
+.modal.wide{max-width:860px}
+.form-err{color:var(--bad);font-size:14px;font-weight:600}
+.form-err:empty{display:none}
+.modal .check,.modal .sub label{font-weight:500}
+.checks{display:flex;flex-direction:column}
+.checks .check{min-height:38px}
+.checks.sub-checks{padding-left:27px}
+.choices{display:flex;flex-direction:column;gap:10px}
+.field+.choices{margin-top:16px}
+.choice{display:flex;flex-direction:column;gap:2px;text-align:left;padding:14px 16px;border:1px solid var(--border-strong);border-radius:var(--radius-s);background:var(--field);cursor:pointer}
+.choice b{font-size:15px;font-weight:600}
+.choice span{font-size:14px;color:var(--ink-soft)}
+.choice:hover{border-color:var(--accent);background:var(--accent-soft)}
+
+/* ---------- Trip rows on a manual invoice ---------- */
+.inv-form{display:flex;flex-direction:column;gap:18px}
+.trips{display:flex;flex-direction:column;gap:6px}
+.trip{display:grid;grid-template-columns:150px 104px 104px 130px minmax(120px,1fr) 42px;gap:6px;align-items:center}
+.trip-head{font-size:13px;font-weight:600;color:var(--ink-soft)}
+.trip input{width:100%;min-width:0;height:40px;padding:0 10px;border:1px solid var(--border-strong);border-radius:var(--radius-s);background:var(--field);color:var(--ink);font-size:14px}
+.modal .trips{max-height:260px;overflow:auto}
+.modal .trip{grid-template-columns:142px 1fr 1fr 1fr 1.2fr 42px}
+.form-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.form-foot b{font:700 20px/1.2 var(--font-display);margin-left:6px}
+.prose{max-width:74ch;line-height:1.6}
+.send-sum{margin-bottom:12px}
+table td.ck,table.pick th:first-child{width:40px}
+@media (max-width:640px){
+  .trip,.modal .trip{grid-template-columns:1fr 1fr 46px;padding-bottom:12px;margin-bottom:6px;border-bottom:1px solid var(--border)}
+  .trip-head{display:none}
+  .trip input:nth-child(1){grid-column:1/3;grid-row:1}
+  .trip input:nth-child(5){grid-column:1/4}
+  .trip input:nth-child(4){grid-column:1/4}
+  .trip .btn-icon{grid-column:3;grid-row:1}
+  .trip input:nth-child(3){grid-column:2/4}
+  .trip input{height:46px;font-size:16px}
+  .form-foot .topbar-actions{width:auto;flex:1 1 220px}
+}
+.credential-box.kv{padding:6px 16px;gap:0}
+table.emails{min-width:640px}
+table.emails td{padding:6px 8px}
+table.emails input{width:100%;min-width:190px}
+@media (max-width:640px){ .filters .range{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);width:100%;flex-basis:100%} .range .btn{grid-column:1/4} .range .date-input{min-width:0;width:100%} }
+td.ck input,table.pick th input{vertical-align:middle}
+@media (max-width:640px){ .filters>.date-input{flex:1 1 140px} }
