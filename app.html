@@ -17,7 +17,7 @@
     --sidebar:#0B1220; --sidebar-ink:#E5E0D5; --sidebar-ink-dim:#9D9B96; --sidebar-active:#1A2840;
     --kt:#1A56DB; --kt-soft:#E8EEFF; --kt-ink:#123499;
     --ms:#7C3AED; --ms-soft:#F3E8FF; --ms-ink:#5B21B6;
-    --msg:#0D9488; --tgm:#D97706;
+    --msg:#0D9488; --tgm:#D97706; --ktm:#DC2626;
     --shadow: 0 1px 3px rgba(11,18,32,.08), 0 8px 24px -12px rgba(11,18,32,.16);
     --radius:10px;
     --font-display:'Plus Jakarta Sans','Inter',-apple-system,system-ui,'Segoe UI',Roboto,sans-serif;
@@ -34,7 +34,7 @@
       --sidebar:#0A1226; --sidebar-ink:#E3EBFA; --sidebar-ink-dim:#8FA2C7; --sidebar-active:#1B2A4D;
       --kt:#5B9DFF; --kt-soft:#1D3A6E; --kt-ink:#BCD6FF;
       --ms:#B79CFF; --ms-soft:#33265F; --ms-ink:#E3D8FF;
-    --msg:#2DD4BF; --tgm:#FBBF24;
+    --msg:#2DD4BF; --tgm:#FBBF24; --ktm:#F87171;
       --shadow: 0 1px 2px rgba(3,8,22,.35), 0 10px 28px -14px rgba(3,8,22,.55);
     }
   }
@@ -47,7 +47,7 @@
     --sidebar:#0A1226; --sidebar-ink:#E3EBFA; --sidebar-ink-dim:#8FA2C7; --sidebar-active:#1B2A4D;
     --kt:#5B9DFF; --kt-soft:#1D3A6E; --kt-ink:#BCD6FF;
     --ms:#B79CFF; --ms-soft:#33265F; --ms-ink:#E3D8FF;
-    --msg:#2DD4BF; --tgm:#FBBF24;
+    --msg:#2DD4BF; --tgm:#FBBF24; --ktm:#F87171;
     --shadow: 0 1px 2px rgba(3,8,22,.35), 0 10px 28px -14px rgba(3,8,22,.55);
   }
 
@@ -1411,7 +1411,7 @@ async function cloudLoadEntries(){
 async function cloudLoadAll(){
   const dirOk = await cloudLoadDirectory();
   const entriesOk = await cloudLoadEntries();
-  const a = currentActor(); if(a && a.type === 'admin') await cloudLoadFerry();
+  const a = currentActor(); if(a && a.type === 'admin'){ await cloudLoadFerry(); await cloudLoadKtm(); await cloudLoadKtmSettle(); }
   return dirOk && entriesOk;
 }
 
@@ -1423,6 +1423,8 @@ function enterAppAndLoadEntries(){
   startCloudRealtime(()=>{ if(document.getElementById('app').classList.contains('active')) renderMain(); });
   cloudLoadEntries().then(()=>{ if(document.getElementById('app').classList.contains('active')) renderMain(); })
     .then(()=>{ const a = currentActor(); return (a && a.type === 'admin') ? cloudLoadFerry() : false; })
+    .then(ok=>{ if(ok && document.getElementById('app').classList.contains('active')) renderMain(); const a = currentActor(); return (a && a.type === 'admin') ? cloudLoadKtm() : false; })
+    .then(ok=>{ if(ok && document.getElementById('app').classList.contains('active')) renderMain(); const a = currentActor(); return (a && a.type === 'admin') ? cloudLoadKtmSettle() : false; })
     .then(ok=>{ if(ok && document.getElementById('app').classList.contains('active')) renderMain(); });
 }
 
@@ -2164,6 +2166,7 @@ const ICONS = {
   carryforward: icon('<path d="M3 17h4l3-8 4 12 3-9h4"/><path d="M3 5h18"/>'),
   bus: icon('<rect x="4" y="3" width="16" height="15" rx="2.5"/><path d="M4 11h16M8 18v2.5M16 18v2.5M9 3v8M15 3v8"/>'),
   ferry: icon('<path d="M2 20c1.7 1 3.3 1 5 0s3.3-1 5 0 3.3 1 5 0 3.3-1 5 0"/><path d="M4.5 16 6 10.5h12l1.5 5.5"/><path d="M8.5 10.5V7h7v3.5M12 4v3"/>'),
+  ktm: icon('<rect x="5" y="4" width="14" height="13" rx="2.5"/><path d="M5 11h14M9 17l-2 3M15 17l2 3"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/>'),
 };
 
 // Grantable app sections for a scoped (non-super) admin. 'admins' isn't in
@@ -2180,6 +2183,7 @@ const PERMISSION_SECTIONS = [
   {key:'chargestatements', label:'Charges & Credits'},
   {key:'sendstatements', label:'Send Statements'},
   {key:'ferry', label:'Ferry (Mersing / Tg Gemok)'},
+  {key:'ktm', label:'KTM (Komuter Utara)'},
 ];
 // Admins created before this feature existed (isSuperAdmin left undefined)
 // keep full access — only an explicit `false` scopes them down.
@@ -2198,6 +2202,7 @@ function navItemsFor(actor){
       {route:'chargestatements', label:'Charges & Credits', icon:ICONS.statement},
       {route:'sendstatements', label:'Send Statements', icon:ICONS.mail},
       {route:'ferry', label:'Ferry (MSG / TGM)', icon:ICONS.ferry},
+      {route:'ktm', label:'KTM (Komuter)', icon:ICONS.ktm},
       {route:'admins', label:'Admins', icon:ICONS.admins},
     ];
     return all.filter(item=>{
@@ -2217,7 +2222,7 @@ function navItemsFor(actor){
 // Bus settlement pages live under ONE sidebar entry, shown as tabs across the
 // top of the page (same pattern as the Ferry module) so the sidebar stays short.
 const BUS_ROUTES = ['ledger','undersales','entry','reconcile','manualinvoice','chargestatements','sendstatements'];
-const NAV_SECTION = { ferry:'Modules', bus:'Modules', admins:'Settings' };
+const NAV_SECTION = { ferry:'Modules', ktm:'Modules', bus:'Modules', admins:'Settings' };
 function isAdminConsole(actor){ return actor.type === 'admin' && !VIEW.viewingAsOperatorId; }
 function busTabsFor(actor){ return navItemsFor(actor).filter(it=>BUS_ROUTES.includes(it.route)); }
 function sidebarEntriesFor(actor){
@@ -3155,15 +3160,6 @@ async function buildManualInvoicePdf(inv){
   return pdf.build();
 }
 
-// One combined PDF, one page per invoice — for "Download All Invoices" by
-// month/terminal so admin doesn't have to save 20+ separate files.
-async function buildManualInvoicesBatchPdf(invoiceSpecs){
-  const pdf = new SimplePdf();
-  const logo = await getNssLogoJpeg();
-  for(const inv of invoiceSpecs) drawManualInvoicePage(pdf, inv, logo);
-  return pdf.build();
-}
-
 function buildManualTripListPdf(title, subtitle, trips){
   const W=595, H=842, M=40, tableW=W-2*M, rowH=16, headerH=20;
   const cols = [
@@ -3904,7 +3900,7 @@ function adminUndersalesHtml(){
 /* ============================================================
    ADMIN — OVERVIEW
    ============================================================ */
-function terminalsInScope(){ return VIEW.adminTerminal === 'ALL' ? ['KT','MS'] : VIEW.adminTerminal === 'FERRY' ? [] : [VIEW.adminTerminal]; }
+function terminalsInScope(){ return VIEW.adminTerminal === 'ALL' ? ['KT','MS'] : (VIEW.adminTerminal === 'FERRY' || VIEW.adminTerminal === 'KTM') ? [] : [VIEW.adminTerminal]; }
 // Trend series for the Overview chart. Long ranges roll up into weekly
 // totals: hundreds of daily points squeezed into one canvas read as spikes,
 // not a trend.
@@ -3924,6 +3920,12 @@ function overviewTrendSeries(){
       for(const x of FERRY_ROWS) if(x.station===k && x.entry_date>=fr.from && x.entry_date<=fr.to) map.set(x.entry_date, (map.get(x.entry_date)||0) + ferryNum(x.net_payable));
       if(map.size) raw.push({ label: 'Ferry · '+FERRY_STATIONS[k].name, color: getCss(FERRY_STATIONS[k].cssVar), map });
     }
+  }
+  if(ktmInScope()){
+    const kr = ktmRange();
+    const map = new Map();
+    for(const x of KTM_ROWS) if(x.entry_date>=kr.from && x.entry_date<=kr.to) map.set(x.entry_date, (map.get(x.entry_date)||0) + ktmPayable(x));
+    if(map.size) raw.push({ label: 'KTM · '+KTM_LINE.name, color: getCss(KTM_LINE.cssVar), map });
   }
   const allDates = Array.from(new Set(raw.flatMap(s=>Array.from(s.map.keys())))).sort();
   if(!allDates.length) return [];
@@ -3947,6 +3949,7 @@ function overviewTrendSeries(){
 function adminOverviewHtml(){
   const terms = terminalsInScope();
   const withFerry = ferryInScope();
+  const withKtm = ktmInScope();
   let rows = [];
   for(const t of terms){
     const r = rangeForTerminal(t);
@@ -3967,6 +3970,17 @@ function adminOverviewHtml(){
     activeOps += 1;
     leaderboard.push({ label: x.f.short, v: x.st.net, color: getCss(x.f.cssVar) });
   }
+  // KTM project: settlement to Tenang Capital across all lines (ETS/Intercity/Others/Komuter).
+  const kr = ktmRange();
+  const kstat = withKtm ? ktmStats(kr) : null;
+  const kSettle = withKtm ? ktmSettleTotal() : 0;      // authoritative bank-in total (all 4 lines)
+  const kLines = KTM_SETTLE.length;
+  const kNet = kSettle || (kstat ? kstat.net : 0);     // fall back to komuter daily if settlement not loaded
+  if(withKtm && kNet){
+    totals.sales += kNet; totals.final += kNet;
+    activeOps += (kLines || 1);
+    leaderboard.push({ label: kLines ? 'KTM · Settlement' : KTM_LINE.short, v: kNet, color: getCss(KTM_LINE.cssVar) });
+  }
   leaderboard.sort((a,b)=>b.v-a.v);
   const top = leaderboard.slice(0,8);
 
@@ -3976,14 +3990,15 @@ function adminOverviewHtml(){
     ...terms.map(t=>{ const trs = rows.filter(r=>r[7]===t); const s = sumRows(trs);
       return { name: TERMINALS[t].name, color: getCss(t==='KT'?'--kt':'--ms'), ops: STATE.operators.filter(o=>o.active && o.terminal===t).length, opsLabel:'active operator(s)', sales:s.sales, charges:-(s.stdCharge+s.manualCharge), undersales:s.undersales, net:s.final, project:'Bus' }; }),
     ...fstats.map(x=>({ name: 'Ferry · '+x.f.name, color: getCss(x.f.cssVar), ops: 1, opsLabel:'ferry company', sales:x.st.collection, charges:x.st.charges, undersales:-x.st.bal, net:x.st.net, project:'Ferry' })),
+    ...(withKtm && kNet ? [{ name: kLines ? 'KTM · Settlement (Tenang Capital)' : 'KTM · '+KTM_LINE.name, color: getCss(KTM_LINE.cssVar), ops: kLines||1, opsLabel: kLines ? 'settlement line(s)' : 'rail operator', sales:kNet, charges:0, undersales:0, net:kNet, project:'KTM' }] : []),
   ];
-  const scopeLabel = VIEW.adminTerminal === 'ALL' ? 'all projects' : VIEW.adminTerminal === 'FERRY' ? 'Ferry' : 'Bus';
+  const scopeLabel = VIEW.adminTerminal === 'ALL' ? 'all projects' : VIEW.adminTerminal === 'FERRY' ? 'Ferry' : VIEW.adminTerminal === 'KTM' ? 'KTM' : 'Bus';
 
   return `
     <div id="topbar">
       <div>
         <h1>Settlement Overview</h1>
-        <div class="desc">Admin view across ${scopeLabel} &middot; ${activeOps} active operator(s)${withFerry && !FERRY_LOADED ? ' &middot; loading ferry…' : ''}</div>
+        <div class="desc">Admin view across ${scopeLabel} &middot; ${activeOps} active operator(s)${withFerry && !FERRY_LOADED ? ' &middot; loading ferry…' : ''}${withKtm && !KTM_LOADED ? ' &middot; loading KTM…' : ''}</div>
       </div>
       <div class="topbar-actions">
         ${terminalSelectHtml()}
@@ -4044,6 +4059,9 @@ function terminalSelectHtml(){
       <optgroup label="Ferry">
         <option value="FERRY" ${VIEW.adminTerminal==='FERRY'?'selected':''}>Ferry · Mersing + Tanjung Gemok</option>
       </optgroup>
+      <optgroup label="Rail (KTM)">
+        <option value="KTM" ${VIEW.adminTerminal==='KTM'?'selected':''}>KTM · Settlement (ETS · Intercity · Others · Komuter)</option>
+      </optgroup>
     </select>`;
 }
 
@@ -4102,6 +4120,45 @@ function ferryStats(station, r){
   return { collection: rd(collection), charges: rd(charges), net: rd(net), tickets, bal: rd(bal) };
 }
 function ferryInScope(){ return VIEW.adminTerminal === 'ALL' || VIEW.adminTerminal === 'FERRY'; }
+
+/* ---- KTM project (Komuter Utara daily payable; same Overview shape) ---- */
+const KTM_LINE = { key:'KOMUTER_UTARA', name:'Komuter Utara', short:'KTM Komuter (Tenang Capital)', payee:'TENANG CAPITAL BERHAD', cssVar:'--ktm' };
+let KTM_ROWS = [], KTM_LOADED = false;
+function ktmPayable(r){ return ferryNum(r.collection) + ferryNum(r.epayment_charge) + ferryNum(r.revenue_share_charge) + ferryNum(r.refund); }
+async function cloudLoadKtm(){
+  if(!window.GoStatementLive || !GoStatementLive.loadKtmKomuter) return false;
+  try{ KTM_ROWS = await GoStatementLive.loadKtmKomuter(); KTM_LOADED = true; return true; }
+  catch(e){ console.warn('GoStatement: KTM data not loaded', e); return false; }
+}
+let KTM_SETTLE = [], KTM_SETTLE_LOADED = false;
+async function cloudLoadKtmSettle(){
+  if(!window.GoStatementLive || !GoStatementLive.loadKtmSettlement) return false;
+  try{ KTM_SETTLE = await GoStatementLive.loadKtmSettlement(); KTM_SETTLE_LOADED = true; return true; }
+  catch(e){ console.warn('GoStatement: KTM settlement not loaded', e); return false; }
+}
+function ktmSettleTotal(){ return Math.round((KTM_SETTLE.reduce((s,r)=>s+ferryNum(r.amount),0)+Number.EPSILON)*100)/100; }
+function ktmInScope(){ return VIEW.adminTerminal === 'ALL' || VIEW.adminTerminal === 'KTM'; }
+function ktmDates(){ return Array.from(new Set(KTM_ROWS.map(r=>r.entry_date))).sort(); }
+function ktmRange(){
+  const dates = ktmDates();
+  if(!dates.length) return { from:'9999-12-31', to:'0000-01-01' };
+  const minD = dates[0], maxD = dates[dates.length-1];
+  if(VIEW.rangeMode === 'custom') return { from: VIEW.customFrom || minD, to: VIEW.customTo || maxD };
+  if(VIEW.rangeMode === 'last7') return { from: dates[Math.max(0, dates.length-7)], to: maxD };
+  if(VIEW.rangeMode === 'last30') return { from: dates[Math.max(0, dates.length-30)], to: maxD };
+  return { from: minD, to: maxD };
+}
+function ktmStats(r){
+  let collection=0, charges=0, net=0;
+  for(const x of KTM_ROWS){
+    if(x.entry_date < r.from || x.entry_date > r.to) continue;
+    collection += ferryNum(x.collection);
+    charges += ferryNum(x.epayment_charge) + ferryNum(x.revenue_share_charge) + ferryNum(x.refund);
+    net += ktmPayable(x);
+  }
+  const rd = v=>Math.round((v+Number.EPSILON)*100)/100;
+  return { collection: rd(collection), charges: rd(charges), net: rd(net) };
+}
 function ferryFrameSrc(){
   const st = VIEW.ferryStation, pg = VIEW.ferryPage;
   return 'ferry/index.html?embed=1' + (st ? '&mode=operator&station='+encodeURIComponent(st)+'&page='+encodeURIComponent(pg||'dash') : '');
@@ -5213,13 +5270,20 @@ function renderMain(){
       if(cur && cur.getAttribute('data-src') === fsrc) return;
       html = '<iframe id="ferryFrame" data-src="'+fsrc+'" src="'+fsrc+'" title="Ferry" style="width:100%;height:100%;border:0;display:block;background:transparent"></iframe>';
     }
+    else if(VIEW.route === 'ktm'){
+      // KTM Komuter module — its own embedded page, one admin login covers it.
+      const ksrc = 'ktm/index.html?embed=1';
+      const cur = main.querySelector('#ktmFrame');
+      if(cur && cur.getAttribute('data-src') === ksrc) return;
+      html = '<iframe id="ktmFrame" data-src="'+ksrc+'" src="'+ksrc+'" title="KTM" style="width:100%;height:100%;border:0;display:block;background:transparent"></iframe>';
+    }
     else html = adminOverviewHtml();
   }
 
   if(BUS_ROUTES.includes(VIEW.route)) VIEW.lastBusTab = VIEW.route;
   // The Ferry iframe should use the whole window — capping #main at 1360px
   // left a dead strip (and a stray scrollbar) down the right on wide screens.
-  const isFerryRoute = VIEW.route === 'ferry';
+  const isFerryRoute = VIEW.route === 'ferry' || VIEW.route === 'ktm';
   main.style.maxWidth = isFerryRoute ? 'none' : '';
   main.style.padding = isFerryRoute ? '0' : '';
   main.style.height = isFerryRoute ? '100vh' : '';
@@ -5948,7 +6012,8 @@ function adminManualInvoiceHtml(){
         <input type="month" id="miPeriodSel" class="btn btn-sm" value="${VIEW.manualInvoice.period}">
         <label class="btn btn-sm" style="cursor:pointer;">Upload Excel<input type="file" id="miUploadFile" accept=".xlsx" style="display:none;"></label>
         <button class="btn btn-sm" id="btn-mi-download-summary" ${!invoices.length?'disabled':''}>Download Summary (PDF)</button>
-        <button class="btn btn-sm" id="btn-mi-download-all" ${!invoices.length?'disabled':''}>Download All Invoices (PDF)</button>
+        <button class="btn btn-sm" id="btn-mi-download-all" ${!invoices.length?'disabled':''}>Download All Invoices (ZIP)</button>
+        <button class="btn btn-sm" id="btn-mi-download-triplists" ${!invoices.length?'disabled':''}>Download All Trip Lists (ZIP)</button>
         <button class="btn btn-accent btn-sm" id="btn-mi-add">+ Add Manual Invoice</button>
       </div>
     </div>
@@ -6046,21 +6111,15 @@ function invoiceToDrawSpec(inv){
   return {
     terminalName: t.name, terminalCity: t.city,
     invoiceNo: inv.invoice_no, invoiceDate: fmtInvoiceDate(inv.invoice_date),
-    companyName: inv.bill_to_name || (inv.operators?inv.operators.company:''), companyAddress: inv.bill_to_address || '',
+    companyName: inv.bill_to_name || (inv.operators?inv.operators.company:''), companyAddress: inv.bill_to_address || (inv.operators?inv.operators.company_address:'') || '',
     periodLabel: fmtSlashDate(inv.period_from, true) + ' - ' + fmtSlashDate(inv.period_to, true),
     quantity: inv.quantity, rate: Number(inv.rate), amount: Number(inv.amount), rounding: Number(inv.rounding), grandTotal: Number(inv.grand_total)
   };
 }
 async function downloadManualInvoicePdf(inv){
   const bytes = await buildManualInvoicePdf(invoiceToDrawSpec(inv));
-  await saveViaDownloads(bytes, `${inv.invoice_no.replace(/\//g,'-')}.pdf`);
-}
-// One PDF, one page per invoice — for bulk "Download All Invoices" by month/terminal.
-async function downloadManualInvoicesBatchPdf(invoices, terminalCode, periodTo){
-  const specs = invoices.map(invoiceToDrawSpec);
-  const bytes = await buildManualInvoicesBatchPdf(specs);
-  const monthLabel = new Date(periodTo+'T00:00:00').toLocaleDateString('en-MY',{month:'short', year:'numeric'}).replace(' ','-');
-  await saveViaDownloads(bytes, `manual-invoices-${terminalCode}-${monthLabel}.pdf`);
+  const op = miSafeName((inv.operators?inv.operators.company:'').toUpperCase()) || inv.invoice_no.replace(/\//g,'-');
+  await saveViaDownloads(bytes, `MANUAL INVOICE ${miMonthAbbr(inv.period_to)}- ${op}.pdf`);
 }
 // One-page summary table across every invoice for the terminal/period — the
 // "how much does each operator owe this month" overview, reusing the same
@@ -6109,7 +6168,68 @@ async function downloadManualTripListPdf(inv){
   const title = `MANUAL TRIP LIST ${code} ${monthYear} - ${opName}`;
   const rows = trips.map((t2,i)=>({ no:i+1, dateLabel: fmtSlashDate(t2.trip_date, false), enter:t2.enter_time, exit:t2.exit_time, plate:t2.plate_no, destination:t2.destination }));
   const bytes = buildManualTripListPdf(title, t.tripSubtitle, rows);
-  await saveViaDownloads(bytes, `manual-trip-list-${inv.invoice_no.replace(/\//g,'-')}.pdf`);
+  const op = miSafeName(opName) || inv.invoice_no.replace(/\//g,'-');
+  await saveViaDownloads(bytes, `MANUAL TRIP LIST ${miMonthAbbr(inv.period_to)} - ${op}.pdf`);
+}
+
+// ---- Batch ZIP downloads: one separate PDF per operator, named like the user's
+// own folders (MANUAL INVOICE <MON>- <OP>, MANUAL TRIP LIST <MON> - <OP>). Each
+// file is built by the same single-file writer, so the format can't drift. ----
+let _jszipPromise=null;
+function loadJSZip(){
+  if(window.JSZip) return Promise.resolve();
+  if(!_jszipPromise) _jszipPromise=new Promise((res,rej)=>{
+    const s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
+    s.onload=res; s.onerror=()=>{_jszipPromise=null;rej(new Error('Could not load the zip library — check internet'))};
+    document.head.appendChild(s);
+  });
+  return _jszipPromise;
+}
+const MONTHS3=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+function miMonthAbbr(periodTo){ return MONTHS3[(+periodTo.slice(5,7))-1] || ''; }
+function miSafeName(s){ return String(s||'').replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim(); }
+
+async function downloadManualInvoicesZip(invoices, terminalCode, periodTo){
+  if(!invoices.length){ toast('No invoices for this month.'); return; }
+  try{ await loadJSZip(); }catch(e){ toast(e.message); return; }
+  const logo = await getNssLogoJpeg();
+  const mon = miMonthAbbr(periodTo), zip = new JSZip();
+  const used = {};
+  for(const inv of invoices){
+    const pdf = new SimplePdf();
+    drawManualInvoicePage(pdf, invoiceToDrawSpec(inv), logo);
+    let op = miSafeName((inv.operators?inv.operators.company:'').toUpperCase()) || inv.invoice_no.replace(/\//g,'-');
+    let name = `MANUAL INVOICE ${mon}- ${op}`;
+    if(used[name]) name += ` (${used[name]++})`; else used[name]=1;   // guard duplicate operator names
+    zip.file(`${name}.pdf`, pdf.build(), {binary:true});
+  }
+  const bytes = await zip.generateAsync({type:'uint8array'});
+  await saveViaDownloads(bytes, `MANUAL INVOICE ${terminalCode} ${mon}.zip`);
+}
+
+async function downloadManualTripListsZip(invoices, terminalCode, periodTo){
+  if(!invoices.length){ toast('No invoices for this month.'); return; }
+  try{ await loadJSZip(); }catch(e){ toast(e.message); return; }
+  const mon = miMonthAbbr(periodTo);
+  const monthYear = new Date(periodTo+'T00:00:00').toLocaleDateString('en-MY',{month:'long',year:'numeric'}).toUpperCase();
+  const t = INVOICE_TERMINAL_LABEL[terminalCode] || INVOICE_TERMINAL_LABEL.KT;
+  const zip = new JSZip(); let added=0; const skipped=[], used={};
+  for(const inv of invoices){
+    let trips=[]; try{ trips = await GoStatementLive.loadManualTripEntries(inv.id); }catch(e){ /* ignore */ }
+    const op = miSafeName((inv.operators?inv.operators.company:'').toUpperCase()) || inv.invoice_no.replace(/\//g,'-');
+    if(!trips.length){ skipped.push(op); continue; }
+    const title = `MANUAL TRIP LIST ${terminalCode} ${monthYear} - ${op}`;
+    const rows = trips.map((t2,i)=>({ no:i+1, dateLabel: fmtSlashDate(t2.trip_date, false), enter:t2.enter_time, exit:t2.exit_time, plate:t2.plate_no, destination:t2.destination }));
+    let name = `MANUAL TRIP LIST ${mon} - ${op}`;
+    if(used[name]) name += ` (${used[name]++})`; else used[name]=1;
+    zip.file(`${name}.pdf`, buildManualTripListPdf(title, t.tripSubtitle, rows), {binary:true});
+    added++;
+  }
+  if(!added){ toast('No trip rows recorded for any invoice this month.'); return; }
+  const bytes = await zip.generateAsync({type:'uint8array'});
+  await saveViaDownloads(bytes, `MANUAL TRIP LIST ${terminalCode} ${mon}.zip`);
+  if(skipped.length) toast(`${added} trip list(s) zipped · ${skipped.length} skipped (no trips)`, 5000);
 }
 
 // In-app read-only view of an invoice's trip breakdown — no PDF download
@@ -6380,9 +6500,16 @@ function wireManualInvoice(actor, effectiveOp){
   const downloadAllBtn = document.getElementById('btn-mi-download-all');
   if(downloadAllBtn) downloadAllBtn.addEventListener('click', async ()=>{
     if(!MANUAL_INVOICES_CACHE.length){ toast('No invoices to download for this period.'); return; }
-    toast(`Building ${MANUAL_INVOICES_CACHE.length}-page PDF…`);
+    toast(`Zipping ${MANUAL_INVOICES_CACHE.length} invoice PDF(s)…`);
     const { to } = monthRange(VIEW.manualInvoice.period);
-    await downloadManualInvoicesBatchPdf(MANUAL_INVOICES_CACHE, VIEW.manualInvoice.terminal, to);
+    await downloadManualInvoicesZip(MANUAL_INVOICES_CACHE, VIEW.manualInvoice.terminal, to);
+  });
+  const downloadTripsBtn = document.getElementById('btn-mi-download-triplists');
+  if(downloadTripsBtn) downloadTripsBtn.addEventListener('click', async ()=>{
+    if(!MANUAL_INVOICES_CACHE.length){ toast('No invoices to download for this period.'); return; }
+    toast(`Zipping trip list PDF(s)…`);
+    const { to } = monthRange(VIEW.manualInvoice.period);
+    await downloadManualTripListsZip(MANUAL_INVOICES_CACHE, VIEW.manualInvoice.terminal, to);
   });
 
   const uploadFile = document.getElementById('miUploadFile');
