@@ -2814,7 +2814,7 @@ function undersalesStatementHtml(led, opts){
   const line = (date, what, notes, out, back, bal) => `<tr>
       <td class="l m">${fmtDate(date)}</td>
       <td class="l t wrap">${what}${notes.filter(Boolean).map(n=>`<span class="under">${n}</span>`).join('')}</td>
-      <td class="num m"${out ? ' data-l="Carried forward"' : ''}>${out || none}</td><td class="num m"${back ? ' data-l="Deducted back"' : ''}>${back || none}</td>
+      <td class="num ${out ? 'm' : 'h'}" data-l="Carried forward">${out || none}</td><td class="num ${back ? 'm' : 'h'}" data-l="Deducted back">${back || none}</td>
       <td class="num b a" style="color:${balanceColor(bal)}">${fmtBalance(bal)}</td></tr>`;
   // The opening balance sits at the BOTTOM of the table because the rows
   // read newest first — it is the line everything above it builds on.
@@ -6425,8 +6425,8 @@ function openManageAllEmailsModal(){
           ${ops.map(o=>`
             <tr>
               <td class="l b wrap">${esc(o.company)}</td>
-              <td class="l"><input type="email" data-mall-email="${o.id}" value="${esc(o.notifyEmail||'')}" placeholder="No email yet" aria-label="Send to, ${esc(o.company)}"></td>
-              <td class="l"><input type="email" data-mall-cc="${o.id}" value="${esc(o.notifyEmailCc||'')}" placeholder="None" aria-label="Copy to, ${esc(o.company)}"></td>
+              <td class="l" data-l="Send to"><input type="email" data-mall-email="${o.id}" value="${esc(o.notifyEmail||'')}" placeholder="No email yet" aria-label="Send to, ${esc(o.company)}"></td>
+              <td class="l" data-l="Copy to"><input type="email" data-mall-cc="${o.id}" value="${esc(o.notifyEmailCc||'')}" placeholder="None" aria-label="Copy to, ${esc(o.company)}"></td>
             </tr>`).join('') || `<tr><td colspan="3" class="l mut">This terminal has no active operators.</td></tr>`}
         </tbody>
       </table>
