@@ -1,6 +1,6 @@
 /* GoStatement shared interface styles.
-   Used by index.html (portal) and app.html (settlement app).
-   The Ferry and KTM pages use module.css, which carries the same values. */
+   Used by index.html (portal), app.html (settlement app) and the Ferry and KTM
+   pages, which add their own few pieces from module.css. */
 
 /* ---------- Tokens ---------- */
 :root{
