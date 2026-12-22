@@ -5,10 +5,14 @@ itemized deductions/additions, reconciliation, PDF statement generation, and mul
 
 ## Pages
 
-- **`index.html`** — the public marketing homepage (introduction, features, how it works,
-  security). This is what visitors see first at the site root.
-- **`app.html`** — the actual settlement portal (login + full app). Every "Log in" / "Get
-  started" link on the marketing page points here.
+- **`index.html`**: the public portal page. This is what visitors see first at the site root.
+- **`app.html`**: the settlement app for admins and bus operators (sign-in and every page).
+- **`ferry/index.html`** and **`ktm/index.html`**: ferry and KTM settlement. Admins open them from
+  the app's menu, where they show inside the app. Ferry company logins go straight to the ferry page.
+- **`ui.css`** holds the look every page shares, in light and dark. `portal.css` adds the portal's
+  own pieces, `module.css` and `module.js` the pieces the ferry and KTM pages share. No build step.
+- The ferry invoice layout lives twice: `.inv` in `ferry/index.html` (printed by the browser) and
+  `NssSheet` in `app.html` (manual pickup invoices, written straight to PDF). Change both together.
 - **`index-v2.html`** — an in-progress redesign of the app shell, not linked from the live site.
   Its sidebar only has working pages for Dashboard, Statements, and Operators — the rest are
   disabled with a "(soon)" label until they're built out.
