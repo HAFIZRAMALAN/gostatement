@@ -3,106 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GoStatement Ferry</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b4f8a'/%3E%3Cpath d='M6 19h20l-3 5H9zM10 19v-5h12v5M13 14v-3h6v3' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>Ferry settlement | GoStatement</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../ui.css">
+<link rel="stylesheet" href="../module.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
-:root{--bg:#F8F7F4;--card:#fff;--ink:#1F2328;--mute:#666460;--line:#E5E0D5;--pri:#1A56DB;--pri2:#EEF3FF;--head:#FAF9F6;--ok:#13795b;--okbg:#e3f5ee;--warn:#9a5b00;--warnbg:#fff3dc;--bad:#b3261e;--badbg:#fde8e6;--mer:#0b6bcb;--tg:#7a3fc4}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0E1628;--card:#16213A;--ink:#EAF0FB;--mute:#AAB9D6;--line:#2C3D63;--pri:#5B9DFF;--pri2:#1D3A6E;--head:#1D2B4A;--ok:#4cc9a0;--okbg:#12342b;--warn:#f0b34d;--warnbg:#3a2c10;--bad:#ff8a80;--badbg:#3d1b18;--mer:#6FB0FF;--tg:#C3A8FF}}
-:root[data-theme=dark]{--bg:#0E1628;--card:#16213A;--ink:#EAF0FB;--mute:#AAB9D6;--line:#2C3D63;--pri:#5B9DFF;--pri2:#1D3A6E;--head:#1D2B4A;--ok:#4cc9a0;--okbg:#12342b;--warn:#f0b34d;--warnbg:#3a2c10;--bad:#ff8a80;--badbg:#3d1b18;--mer:#6FB0FF;--tg:#C3A8FF}
-:root[data-theme=dark] body{color-scheme:dark}
-*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:14px/1.5 Inter,-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-button,input,select{font:inherit;color:inherit}
-.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
-aside{background:var(--card);border-right:1px solid var(--line);padding:16px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
-.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 14px;font-weight:700;font-size:15px}
-.brand i{width:30px;height:30px;border-radius:8px;background:var(--pri);display:grid;place-items:center;color:#fff;font-style:normal;flex-shrink:0}.brand i svg{width:17px;height:17px}
-.brand small{display:block;font-weight:500;color:var(--mute);font-size:11px}
-.nav button{display:flex;width:100%;gap:9px;align-items:center;text-align:left;background:none;border:0;padding:8px 11px;border-radius:8px;cursor:pointer;color:var(--mute);font-weight:600;font-size:13px}.nav button svg{flex-shrink:0}
-.nav button:hover{background:var(--head);color:var(--ink)}.nav button.on{background:var(--pri2);color:var(--pri)}
-.side-foot{margin-top:auto;font-size:12px;color:var(--mute);padding:8px}
-main{padding:20px 24px 60px;max-width:1500px;width:100%}
-h1{font-size:20px;font-weight:600;letter-spacing:-.01em;margin:0 0 4px}h2{font-size:15px;font-weight:600;margin:0 0 12px}
-.sub{color:var(--mute);margin:0 0 16px}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
-.grid{display:grid;gap:12px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
-.kpi .l{color:var(--mute);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}.kpi .v{font-size:22px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}.kpi .s{font-size:12px;color:var(--mute);margin-top:2px}
-.btn{background:var(--pri);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}.btn:hover{filter:brightness(1.08)}.btn:disabled{opacity:.5;cursor:default}
-.btn.ghost{background:transparent;color:var(--pri);border:1px solid var(--line)}.btn.sm{padding:5px 10px;font-size:12px}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-input[type=text],input[type=number],input[type=date],input[type=month],input[type=email],input[type=password],select{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
-label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute);font-weight:600}
-.tw{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:70vh}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-size:13px}
-th{background:var(--head);position:sticky;top:0;z-index:1;font-size:11.5px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.03em}
-td:first-child,th:first-child,td:nth-child(2),th:nth-child(2){text-align:left}
-tr.tot td{font-weight:700;background:var(--head);position:sticky;bottom:0}
-tr.we td:first-child,tr.we td:nth-child(2){color:var(--bad)}
-td input{width:78px;text-align:right;padding:3px 6px;border-radius:6px}
-td.neg{color:var(--bad)}
-.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}
-.pill.ok{background:var(--okbg);color:var(--ok)}.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.bad{background:var(--badbg);color:var(--bad)}
-.mer{color:var(--mer)}.tg{color:var(--tg)}
-.drop{border:2px dashed var(--line);border-radius:14px;padding:34px;text-align:center;cursor:pointer;background:var(--card)}
-.drop.over,.drop:hover{border-color:var(--pri);background:var(--pri2)}
-.toast{position:fixed;right:16px;bottom:16px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;z-index:99;max-width:360px;box-shadow:0 6px 24px #0004}
-.modal{position:fixed;inset:0;background:#0008;display:grid;place-items:center;z-index:50;padding:16px}.modal>div{background:var(--card);border-radius:14px;padding:20px;width:min(420px,100%)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}.seg button{background:var(--card);border:0;padding:7px 14px;cursor:pointer;font-weight:600;color:var(--mute)}.seg button.on{background:var(--pri);color:#fff}
-.stat{display:flex;gap:6px;align-items:center;font-size:12px}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--warn)}.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}
-.hide{display:none!important}
-@media(max-width:900px){.app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}.brand{padding:0 8px}.side-foot{display:none}.nav{display:flex;flex-wrap:wrap}main{padding:14px 16px 60px}.g4,.g3{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
-@media(max-width:520px){.g4,.g3{grid-template-columns:1fr}}
-
-
-/* embedded inside GoStatement: top tab bar instead of side bar */
-body.embed .app{grid-template-columns:1fr;padding:14px 18px 0}
-body.embed aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px;border-right:0;border:1px solid var(--line);border-radius:12px;margin:0 0 6px;padding:8px 10px}
-body.embed .brand{padding:0 14px 0 0;margin-right:4px;border-right:1px solid var(--line);font-size:14px}body.embed .nav{display:flex;flex-wrap:wrap;gap:2px}body.embed .nav button{width:auto}
-body.embed .side-foot{margin:0 0 0 auto;display:flex;gap:10px;align-items:center;padding:0}
-body.embed .side-foot>div:last-child{display:none}
-body.embed main{padding:12px 4px 60px;max-width:none}body.embed{background:var(--bg)}
-
-/* ---------- Daily summary (dashboard) ---------- */
-.day-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.day-head h2{margin:0 0 2px}.day-head .sub{margin:0;font-size:13px}
-.day-ctl{display:flex;gap:6px;align-items:center}
-.day-ctl .ib{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);border-radius:8px;cursor:pointer;color:var(--ink)}
-.day-ctl .ib:hover{background:var(--head)}.day-ctl .ib:disabled{opacity:.4;cursor:default}
-.day-ctl input[type=date]{height:34px}
-.day-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}
-.day-kpis>div{background:var(--card);padding:12px 14px}
-.day-kpis .l{font-size:12px;color:var(--mute);font-weight:600}
-.day-kpis .v{font-size:20px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.day-kpis .d{font-size:12px;margin-top:2px;color:var(--mute);font-variant-numeric:tabular-nums}
-.up{color:var(--ok)}.down{color:var(--bad)}
-.day-split td,.day-split th{position:static}.day-split td:nth-child(2),.day-split th:nth-child(2){text-align:right}
-.day-split tr.sum td{font-weight:700;border-bottom:0}
-.day-chart{display:flex;align-items:flex-end;gap:4px;height:96px;margin:16px 0 4px;padding-top:6px}
-.day-chart button{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:4px;background:none;border:0;padding:0;cursor:pointer}
-.day-chart .bar{background:var(--line);border-radius:3px 3px 0 0;min-height:2px;transition:background .12s}
-.day-chart button:hover .bar{background:var(--mute)}
-.day-chart button.on .bar{background:var(--pri)}
-.day-chart .lb{font-size:10px;color:var(--mute);text-align:center;line-height:1}
-.day-chart button.on .lb{color:var(--pri);font-weight:700}
-.day-foot{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
-.day-foot b{color:var(--ink);font-variant-numeric:tabular-nums}
-@media(max-width:700px){
-  .day-kpis{grid-template-columns:1fr 1fr}
-  .day-split .opt{display:none}
-  .g4{grid-template-columns:1fr 1fr}.g4 .kpi .v{font-size:18px}
-  .top .row{width:100%}.top .row select{flex:1}
-  body.embed aside{gap:8px}
-  body.embed .brand{border-right:0;padding:0}body.embed .brand small{display:none}
-  body.embed .nav{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-  body.embed .nav button{white-space:nowrap}
-}
-
 /* ---------- INVOICE (screen + print) ---------- */
-#invoiceHost{background:#e4e7eb;padding:20px;border-radius:12px}
 /* NSS e-invoice layout: mirrors the RFID e-invoice PDF */
 .inv{background:#fff;color:#000;width:210mm;height:297mm;margin:0 auto 20px;padding:11mm 12mm 12mm;font:10.5px/1.35 Arial,Helvetica,sans-serif;position:relative;box-shadow:0 1px 6px rgba(0,0,0,.18);page-break-after:always;display:flex;flex-direction:column;overflow:hidden}
 .inv *{color:#000}
@@ -143,55 +52,33 @@ body.embed main{padding:12px 4px 60px;max-width:none}body.embed{background:var(-
  @page{size:A4;margin:0}
  html,body{background:#fff!important;margin:0!important;padding:0!important;height:auto!important}
  /* hide the whole app shell (it was taking a blank first page) and show only the invoice sheets */
- .app,#modalHost,#toastHost,.toast,.modal,.draftbar{display:none!important}
+ .app,#modalHost,#toastHost{display:none!important}
  #invoiceHostWrap{display:block!important;margin:0;padding:0}
  #invoiceHost{background:none!important;padding:0!important;border-radius:0!important;margin:0!important}
  .inv{box-shadow:none!important;margin:0!important;width:210mm;height:296.5mm;overflow:hidden;page-break-after:always;break-after:page;page-break-inside:avoid}
  #invoiceHost .inv:last-of-type{page-break-after:auto;break-after:auto}
 }
-
-/* ===================== VISUAL POLISH (appended) ===================== */
-:root{--elev-1:0 1px 2px rgba(12,22,45,.05),0 4px 14px -6px rgba(12,22,45,.10);--elev-2:0 2px 6px -2px rgba(12,22,45,.10),0 18px 40px -16px rgba(12,22,45,.20);--ring:color-mix(in srgb,var(--pri) 24%,transparent)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--elev-1:0 1px 2px rgba(0,0,0,.45),0 6px 18px -8px rgba(0,0,0,.6);--elev-2:0 3px 10px -3px rgba(0,0,0,.55),0 22px 46px -18px rgba(0,0,0,.75)}}
-:root[data-theme=dark]{--elev-1:0 1px 2px rgba(0,0,0,.45),0 6px 18px -8px rgba(0,0,0,.6);--elev-2:0 3px 10px -3px rgba(0,0,0,.55),0 22px 46px -18px rgba(0,0,0,.75)}
-body{font-family:'Inter',-apple-system,system-ui,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-h1,h2,.brand{font-family:'Plus Jakarta Sans','Inter',system-ui,sans-serif;letter-spacing:-.025em}
-.card{box-shadow:var(--elev-1);border-radius:14px;transition:box-shadow .2s ease}
-.card:hover{box-shadow:var(--elev-2)}
-.btn{border-radius:9px;transition:filter .12s,box-shadow .14s,transform .06s}
-.btn:not(.ghost){background-image:linear-gradient(180deg,color-mix(in srgb,var(--pri) 86%,#fff),var(--pri));box-shadow:0 1px 2px rgba(10,30,70,.18),0 8px 18px -10px color-mix(in srgb,var(--pri) 70%,transparent)}
-.btn:not(.ghost):hover{filter:brightness(1.06);transform:translateY(-1px);box-shadow:0 2px 4px rgba(10,30,70,.22),0 12px 26px -10px color-mix(in srgb,var(--pri) 75%,transparent)}
-.nav button.on{background:linear-gradient(90deg,color-mix(in srgb,var(--pri) 26%,transparent),var(--pri2) 90%);color:var(--pri);position:relative}
-.kpi .v,.day-kpis .v{font-size:23px;font-weight:700;letter-spacing:-.02em}
-.kpi .l,.day-kpis .l{color:var(--mute)}
-th{background:color-mix(in srgb,var(--head,var(--card)) 90%,transparent);backdrop-filter:saturate(1.4) blur(6px)}
-tr:hover td{background:color-mix(in srgb,var(--ink) 4%,transparent)}
-.pill{box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 16%,transparent)}
-.brand i{box-shadow:0 6px 16px -6px color-mix(in srgb,var(--pri) 70%,transparent)}
-input:focus,select:focus{outline:none;box-shadow:0 0 0 3px var(--ring);border-color:var(--pri)}
-.day-chart button.on .bar{box-shadow:0 0 12px -2px color-mix(in srgb,var(--pri) 55%,transparent)}
-
 </style>
 </head>
-<body>
+<body class="ferry">
 <div class="app">
-<aside>
-  <div class="brand"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20c1.7 1 3.3 1 5 0s3.3-1 5 0 3.3 1 5 0 3.3-1 5 0"/><path d="M4.5 16 6 10.5h12l1.5 5.5"/><path d="M8.5 10.5V7h7v3.5M12 4v3"/></svg></i><div>GoStatement Ferry<small>Mersing · Tanjung Gemok</small></div></div>
-  <div class="nav" id="nav">
-    <button data-p="dash" class="on"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</button>
-    <button data-p="data"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Daily Data</button>
-    <button data-p="up"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Upload Excel</button>
-    <button data-p="und"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l6 6 4-4 8 8"/><path d="M21 11v6h-6"/></svg>Undersales</button>
-    <button data-p="inv"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>Invoices</button>
-    <button data-p="set"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Settings</button>
-  </div>
-  <div class="side-foot"><div class="stat" id="syncStat"></div><div style="margin-top:6px"><button class="btn ghost sm" id="btnAuth">Login</button></div><div style="margin-top:8px">NSS IT Solution Sdn Bhd</div></div>
-</aside>
+<header id="mhead">
+  <a class="logo-lock" href="../index.html"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M36.2 12.6A17 17 0 1 0 41 24L31 24" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>GoStatement<small id="who">Ferry</small></a>
+  <nav class="tabs" id="nav" aria-label="Ferry">
+    <button type="button" data-p="dash">Summary</button>
+    <button type="button" data-p="data">Daily figures</button>
+    <button type="button" data-p="und">Undersales</button>
+    <button type="button" data-p="inv">Invoices</button>
+    <button type="button" data-p="set">Settings</button>
+  </nav>
+  <div class="mstat"><span id="syncStat" role="status"></span><button type="button" class="btn btn-sm" id="btnAuth" hidden>Sign in</button></div>
+</header>
 <main id="main"></main>
 </div>
-<div id="invoiceHostWrap" class="hide"><div id="invoiceHost"></div></div>
-<div id="modalHost"></div><div id="toastHost"></div>
+<div id="invoiceHostWrap" hidden><div id="invoiceHost"></div></div>
+<div id="modalHost"></div><div id="toastHost" class="toast-wrap" role="status"></div>
 
+<script src="../module.js"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -202,7 +89,7 @@ input:focus,select:focus{outline:none;box-shadow:0 0 0 3px var(--ring);border-co
    Saved to Supabase (ferry_daily) when logged in; always mirrored to localStorage.
    ========================================================= */
 const SB_URL='https://lckfotvteyrzyasqmygh.supabase.co', SB_KEY='sb_publishable__f3XxH7pJU0ANmGE9RmvVg_Xpphi1n_';
-const STATIONS={MERSING:{name:'MERSING',cls:'mer'},TG_GEMOK:{name:'TANJUNG GEMOK',cls:'tg'}};
+const STATIONS={MERSING:{name:'MERSING'},TG_GEMOK:{name:'TANJUNG GEMOK'}};
 const QS=new URLSearchParams(location.search);
 // Operator mode: a ferry company sees ONLY its own station, read-only (no upload / daily data / settings).
 const OPMODE=QS.get('mode')==='operator'&&['MERSING','TG_GEMOK'].includes(QS.get('station'));
@@ -227,26 +114,10 @@ function mergeCfg(saved){
 let CFG=mergeCfg(load('gsf_cfg',null));CFG.ver=CFG_VER;
 let DATA=load('gsf_data',{});
 let DIRTY=new Set(load('gsf_dirty',[]));
-let UI={invDoc:'nss',page:({dash:'dash',inv:'inv',und:'und'})[QS.get('page')]||'dash',month:null,invMode:'daily',invStation:'BOTH',invDate:null,staged:null,session:null};
+let UI={invDoc:'nss',invBatch:null,loaded:false,page:({dash:'dash',inv:'inv',und:'und'})[QS.get('page')]||'dash',month:null,invMode:'daily',invStation:'BOTH',invDate:null,staged:null,session:null};
 let sb=null;
-/* follow the GoStatement theme (light / dark / system) when embedded */
-(function(){
-  const root=document.documentElement;
-  const apply=()=>{
-    let mode=null;
-    try{if(window.parent&&window.parent!==window)mode=window.parent.document.documentElement.getAttribute('data-theme')}catch(e){}
-    if(mode===null){try{const m=localStorage.getItem('gerbang_theme');mode=(m==='dark'||m==='light')?m:null}catch(e){}}
-    if(mode==='dark'||mode==='light')root.setAttribute('data-theme',mode);else root.removeAttribute('data-theme');
-  };
-  apply();
-  try{if(window.parent&&window.parent!==window){new MutationObserver(apply).observe(window.parent.document.documentElement,{attributes:true,attributeFilter:['data-theme']})}}catch(e){}
-  window.addEventListener('storage',apply);
-})();
-
-if(/[?&]embed=1/.test(location.search))document.body.classList.add('embed');
-
 /* ---------- utils ---------- */
-function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=()=>rej(new Error('Could not load the Excel reader - check internet'));document.head.appendChild(s)})}
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=()=>rej(new Error('Could not load the Excel reader. Check your internet connection.'));document.head.appendChild(s)})}
 function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){console.error(e)}}
 function deepMerge(a,b){for(const k in b){if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])){a[k]=deepMerge(a[k]||{},b[k])}else if(!(b[k]===''&&typeof a[k]==='string'&&a[k]!==''))a[k]=b[k]}return a}
@@ -258,7 +129,6 @@ const fmtN=n=>(n||0).toLocaleString('en-MY');
 const pad=n=>String(n).padStart(2,'0');
 const dmy=iso=>{const[p,m,d]=iso.split('-');return `${d}/${m}/${p}`};
 const keyOf=(s,d)=>s+'|'+d;
-function toast(msg,ms=3500){const t=document.createElement('div');t.className='toast';t.textContent=msg;$('#toastHost').appendChild(t);setTimeout(()=>t.remove(),ms)}
 const addDays=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const dow=iso=>new Date(iso+'T00:00:00Z').getUTCDay();
 const DOWN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -285,10 +155,10 @@ function allDates(){return[...new Set(Object.keys(DATA).map(k=>k.split('|')[1]))
 /* ---------- persistence ---------- */
 function persistLocal(){save('gsf_data',DATA);save('gsf_dirty',[...DIRTY]);save('gsf_cfg',CFG);try{persistUnd()}catch(e){}}
 function setSync(){
-  const el=$('#syncStat');const n=DIRTY.size+UDIRTY.size;
-  if(!sb){el.innerHTML='<span class="dot bad"></span>Cloud not available';return}
-  if(!UI.session){el.innerHTML='<span class="dot bad"></span>Local only — login to save to cloud'+(n?` (${n} unsynced)`:'');$('#btnAuth').textContent='Login';return}
-  el.innerHTML=n?`<span class="dot"></span>${n} unsynced`:'<span class="dot ok"></span>Saved to cloud';$('#btnAuth').textContent='Logout';
+  const el=$('#syncStat'),btn=$('#btnAuth'),n=DIRTY.size+UDIRTY.size,embed=document.body.classList.contains('embed');
+  btn.textContent=UI.session?'Sign out':'Sign in';btn.hidden=embed&&!!UI.session; // the main app has its own sign out
+  if(OPMODE){el.innerHTML='';return}
+  el.innerHTML=!sb?'<i class="bad"></i>No connection. Changes stay on this device.':!UI.session?`<i class="bad"></i>Not signed in${n?`, ${n} not saved`:''}`:n?`<i></i>${n} not saved yet`:'<i class="ok"></i>All changes saved';
 }
 async function cloudPush(keys){
   if(!sb||!UI.session||!keys.length)return{ok:false,saved:0};
@@ -297,8 +167,8 @@ async function cloudPush(keys){
   for(let i=0;i<rows.length;i+=400){
     const chunk=rows.slice(i,i+400);
     const{data,error}=await sb.from('ferry_daily').upsert(chunk,{onConflict:'station,entry_date'}).select('station,entry_date');
-    if(error){toast('Cloud save failed: '+error.message,6000);return{ok:false,saved}}
-    if(!data||data.length<chunk.length){toast('Cloud only saved '+(data?data.length:0)+' of '+chunk.length+' rows — check admin access',7000);return{ok:false,saved:saved+(data?data.length:0)}}
+    if(error){toast('Could not save: '+error.message,6000);return{ok:false,saved}}
+    if(!data||data.length<chunk.length){toast('Only '+(data?data.length:0)+' of '+chunk.length+' days were saved. Your account may not be allowed to edit them.',7000);return{ok:false,saved:saved+(data?data.length:0)}}
     saved+=data.length;chunk.forEach(r=>DIRTY.delete(keyOf(r.station,r.entry_date)));
   }
   persistLocal();setSync();livePing();return{ok:true,saved};
@@ -306,7 +176,7 @@ async function cloudPush(keys){
 async function cloudDelete(key){
   if(!sb||!UI.session)return true;const[s,d]=key.split('|');
   const{data,error}=await sb.from('ferry_daily').delete().eq('station',s).eq('entry_date',d).select('station');
-  if(error){toast('Cloud delete failed: '+error.message,6000);return false}livePing();return true;
+  if(error){toast('Could not delete: '+error.message,6000);return false}livePing();return true;
 }
 
 /* ---------- live sync between admins ----------
@@ -326,13 +196,13 @@ function liveRefresh(msg){
     const a=document.activeElement;
     // don't yank the page from under someone typing in Daily Data
     if(!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&$('#main').contains(a)))render();
-    toast(msg||'Updated with the latest figures',2500);
+    toast(msg||'Updated with the latest figures.',2500);
   },700);
 }
 function startLive(){
   if(FCH||!sb)return;
   FCH=sb.channel('gostatement-ferry',{config:{broadcast:{self:false}}})
-    .on('broadcast',{event:'changed'},()=>liveRefresh('New figures from another admin'))
+    .on('broadcast',{event:'changed'},()=>liveRefresh('Another admin has changed the figures.'))
     .subscribe();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')liveRefresh()});
   setInterval(()=>{if(document.visibilityState==='visible')liveRefresh()},60000);
@@ -342,7 +212,7 @@ async function cloudPull(){
   let all=[],from=0;
   for(;;){
     const{data,error}=await sb.from('ferry_daily').select('station,entry_date,tickets,sales,agent_tickets,mdr').order('entry_date').range(from,from+999);
-    if(error){toast('Cloud load failed: '+error.message,6000);return}
+    if(error){toast('Could not load the figures: '+error.message,6000);return}
     all=all.concat(data);if(data.length<1000)break;from+=1000;
   }
   const remote={};for(const r of all)remote[keyOf(r.station,r.entry_date)]={t:r.tickets,a:+r.sales,u:r.agent_tickets,m:r.mdr===null?null:+r.mdr};
@@ -355,8 +225,8 @@ async function cloudPull(){
 async function saveCfg(){
   persistLocal();
   if(sb&&UI.session){const{data,error}=await sb.from('ferry_settings').upsert({key:'config',value:CFG,updated_at:new Date().toISOString()},{onConflict:'key'}).select('key');
-    if(error||!data||!data.length)toast('Settings saved locally only: '+(error?error.message:'no access'),6000);else{toast('Settings saved to cloud');livePing()}}
-  else toast('Settings saved on this device (login to sync)')
+    if(error||!data||!data.length)toast('Settings are kept on this device only: '+(error?error.message:'your account may not change them'),6000);else{toast('Settings saved.');livePing()}}
+  else toast('Settings are kept on this device only. Sign in to save them for everyone.')
 }
 async function setRecord(station,date,rec,src){
   const k=keyOf(station,date);DATA[k]={t:+rec.t||0,a:+rec.a||0,u:+rec.u||0,m:(rec.m===undefined||rec.m===null||rec.m==='')?null:+rec.m,src};DIRTY.add(k);persistLocal();
@@ -390,15 +260,15 @@ async function undPush(keys){
   let saved=0;
   for(let i=0;i<rows.length;i+=400){const ch=rows.slice(i,i+400);
     const{data,error}=await sb.from('ferry_undersales').upsert(ch,{onConflict:'station,entry_date,kind,amount,description'}).select('station');
-    if(error){toast('Undersales cloud save failed: '+error.message,7000);return{ok:false,saved}}
-    if(!data||data.length<ch.length){toast('Cloud saved only '+(data?data.length:0)+' of '+ch.length+' undersales rows',7000);return{ok:false,saved}}
+    if(error){toast('Could not save undersales: '+error.message,7000);return{ok:false,saved}}
+    if(!data||data.length<ch.length){toast('Only '+(data?data.length:0)+' of '+ch.length+' undersales entries were saved.',7000);return{ok:false,saved}}
     saved+=data.length}
   keys.forEach(k=>UDIRTY.delete(k));persistUnd();setSync();livePing();return{ok:true,saved};
 }
 async function undPull(){
   if(!sb||!UI.session)return;
   const{data,error}=await sb.from('ferry_undersales').select('station,entry_date,kind,amount,description').order('entry_date').range(0,4999);
-  if(error){toast('Undersales load failed: '+error.message,6000);return}
+  if(error){toast('Could not load undersales: '+error.message,6000);return}
   const remote=data.map(r=>({station:r.station,date:r.entry_date,kind:r.kind,amount:+r.amount,desc:r.description||''}));
   const keep=UND.filter(u=>UDIRTY.has(uKey(u)));const rk=new Set(remote.map(uKey));
   UND=remote.concat(keep.filter(u=>!rk.has(uKey(u))));persistUnd();
@@ -413,7 +283,7 @@ async function undAdd(list,src){
 async function undDelete(key){
   const u=UND.find(x=>uKey(x)===key);if(!u)return;
   if(UI.session&&sb){const{error}=await sb.from('ferry_undersales').delete().match({station:u.station,entry_date:u.date,kind:u.kind,amount:+u.amount,description:u.desc||''});
-    if(error){toast('Cloud delete failed: '+error.message,6000);return}}
+    if(error){toast('Could not delete: '+error.message,6000);return}}
   UND=UND.filter(x=>uKey(x)!==key);UDIRTY.delete(key);persistUnd();
 }
 function parseUndersalesWb(wb){
@@ -451,27 +321,25 @@ function undSuggest(station,startFrom){
 /* ---------- auth ---------- */
 function initSb(){
   try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){sb=null;console.error(e)}
-  if(!sb){setSync();return}
+  if(!sb){UI.loaded=true;setSync();return}
   sb.auth.getSession().then(async({data})=>{UI.session=data.session;if(OPMODE&&!document.body.classList.contains('embed')&&!UI.session){location.replace('../app.html');return}if(UI.session)await afterLogin();setSync();render()});
   sb.auth.onAuthStateChange((ev,s)=>{UI.session=s;setSync()});
 }
 async function afterLogin(){
-  const keys=[...DIRTY];if(keys.length){const r=await cloudPush(keys);if(r.ok)toast(`Pushed ${r.saved} offline row(s) to cloud`)}
+  const keys=[...DIRTY];if(keys.length){const r=await cloudPush(keys);if(r.ok)toast(`${r.saved} ${r.saved>1?'entries':'entry'} kept on this device ${r.saved>1?'are':'is'} now saved.`)}
   const uk=[...UDIRTY];if(uk.length)await undPush(uk);
-  await cloudPull();await undPull();setSync();startLive();
+  await cloudPull();await undPull();UI.loaded=true;setSync();startLive();
 }
 function openAuth(){
-  if(UI.session){sb.auth.signOut().then(()=>{UI.session=null;setSync();toast('Logged out');if(OPMODE&&!document.body.classList.contains('embed'))location.replace('../app.html')});return}
-  $('#modalHost').innerHTML=`<div class="modal"><div><h2>Admin login (cloud)</h2><p class="sub">Use your GoStatement admin account.</p>
-  <div class="grid" style="gap:10px"><label class="f">Email<input type="email" id="lgE" autocomplete="username"></label>
-  <label class="f">Password<input type="password" id="lgP" autocomplete="current-password"></label>
-  <div id="lgErr" class="pill bad hide"></div>
-  <div class="row"><button class="btn" id="lgGo">Login</button><button class="btn ghost" id="lgX">Cancel</button></div></div></div></div>`;
-  $('#lgX').onclick=()=>$('#modalHost').innerHTML='';
-  const go=async()=>{const b=$('#lgGo');b.disabled=true;const{error}=await sb.auth.signInWithPassword({email:$('#lgE').value.trim(),password:$('#lgP').value});
-    if(error){const e=$('#lgErr');e.textContent=error.message;e.classList.remove('hide');b.disabled=false;return}
-    $('#modalHost').innerHTML='';const{data}=await sb.auth.getSession();UI.session=data.session;await afterLogin();toast('Logged in — data synced');render()};
-  $('#lgGo').onclick=go;$('#lgP').onkeydown=e=>{if(e.key==='Enter')go()};$('#lgE').focus();
+  if(UI.session){sb.auth.signOut().then(()=>{UI.session=null;setSync();if(OPMODE&&!document.body.classList.contains('embed'))location.replace('../app.html');else toast('Signed out.')});return}
+  openDialog(`<h3>Sign in</h3><span class="sub">Use your GoStatement admin account.</span><form id="lgForm">
+    <div class="field"><label for="lgE">Email</label><input type="email" id="lgE" autocomplete="username" required></div>
+    <div class="field"><label for="lgP">Password</label><input type="password" id="lgP" autocomplete="current-password" required></div>
+    <p class="form-err" id="lgErr" role="alert"></p>
+    <div class="modal-actions" style="margin-top:0"><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn btn-primary" id="lgGo">Sign in</button></div></form>`);
+  $('#lgForm').onsubmit=async e=>{e.preventDefault();const b=$('#lgGo');b.disabled=true;const{error}=await sb.auth.signInWithPassword({email:$('#lgE').value.trim(),password:$('#lgP').value});
+    if(error){$('#lgErr').textContent=/invalid login/i.test(error.message)?'Wrong email or password.':error.message;b.disabled=false;return}
+    closeDialog();const{data}=await sb.auth.getSession();UI.session=data.session;await afterLogin();toast('Signed in.');render()};
 }
 
 /* ---------- Excel import ---------- */
@@ -501,10 +369,10 @@ async function handleFile(file){
   try{
     await loadXLSX();const buf=await file.arrayBuffer();const wb=XLSX.read(buf,{type:'array'});
     const{rows,notes}=parseWorkbook(wb);
-    if(!rows.length){toast('No daily sales found. Expected the monthly tabs (e.g. 2610) with DAY / MERSING / TANJUNG GEMOK headers.',7000);return}
+    if(!rows.length){toast('No daily sales found. The file needs monthly tabs (such as 2610) with DAY, MERSING and TANJUNG GEMOK headings.',7000);return}
     for(const r of rows){const old=DATA[keyOf(r.station,r.date)];r.status=!old?'new':(old.t===r.t&&+old.a===r.a&&old.u===r.u&&(old.m??null)===(r.m??null)?'same':'update')}
     UI.staged={file:file.name,rows,notes};render();
-  }catch(e){console.error(e);toast('Could not read file: '+e.message,6000)}
+  }catch(e){console.error(e);toast('Could not read the file: '+e.message,6000)}
 }
 async function confirmImport(){
   const st=UI.staged;if(!st)return;const todo=st.rows.filter(r=>r.status!=='same');
@@ -512,8 +380,8 @@ async function confirmImport(){
   const keys=[];for(const r of todo){const k=keyOf(r.station,r.date);DATA[k]={t:r.t,a:r.a,u:r.u,m:r.m,src:'excel'};DIRTY.add(k);keys.push(k)}
   persistLocal();
   let msg;
-  if(UI.session){const res=await cloudPush(keys);msg=res.ok?`Imported ${todo.length} row(s) and saved to cloud`:`Imported locally but cloud saved only ${res.saved}/${todo.length} — see error above`}
-  else msg=`Imported ${todo.length} row(s) on this device only. Login to save to cloud.`;
+  if(UI.session){const res=await cloudPush(keys);msg=res.ok?`${todo.length} saved.`:`Only ${res.saved} of ${todo.length} were saved. The rest are kept on this device and will be tried again.`}
+  else msg=`${todo.length} kept on this device only. Sign in to save them for everyone.`;
   toast(msg,6000);
   const dates=[...new Set(st.rows.map(r=>r.date))].sort();
   UI.lastImport={from:dates[0],to:dates[dates.length-1]};UI.staged=null;UI.month=monthOf(dates[dates.length-1]);setSync();render();
@@ -685,226 +553,215 @@ function genInvoices(station,mode,date,customTo){
   for(const s of sts){const v=build(s,mode,p);if(v)out.push(v)}
   return out;
 }
-function showInvoices(list){
-  if(!list.length){toast('No sales data for that period.');return}
-  $('#invoiceHost').innerHTML=list.map(v=>v.doc==='sales'?salesInvoiceHtml(v):invoiceHtml(v)).join('');$('#invoiceHostWrap').classList.remove('hide');UI.invList=list;
-  $('#invBar')&&($('#invBar').classList.remove('hide'));
-  renderInvPreview();
-  setTimeout(()=>$('#invoiceHostWrap').scrollIntoView({behavior:'smooth',block:'start'}),50);
-}
-
 /* ---------- pages ---------- */
+const SN={MERSING:'Mersing',TG_GEMOK:'Tanjung Gemok'};
+const {markTab,ICONS,toast,openDialog,closeDialog,confirmBox,dLong,dShort,dRow,dRange,money,stripHtml,barsHtml,wireBars,fitSheets}=GS;
+const head=(title,desc,actions)=>`<div id="topbar"><div><h1>${title}</h1><p class="desc">${desc}</p></div>${actions?`<div class="topbar-actions">${actions}</div>`:''}</div>`;
+const seg=(attr,label,opts,cur)=>`<div class="seg" role="group" aria-label="${label}">${opts.map(([v,t])=>`<button type="button" ${attr}="${v}" aria-pressed="${v===cur}">${t}</button>`).join('')}</div>`;
+const stationSelect=(id,cur,all)=>`<select id="${id}" aria-label="Terminal"><option value="${all[0]}">${all[1]}</option>${Object.keys(STATIONS).map(k=>`<option value="${k}" ${cur===k?'selected':''}>${SN[k]}</option>`).join('')}</select>`;
+const emptyHtml=(title,text,btn)=>`<div class="empty"><h3>${title}</h3><p>${text}</p>${btn||''}</div>`;
+
 function monthsAvail(){const s=new Set(Object.keys(DATA).map(k=>monthOf(k.split('|')[1])));return[...s].sort()}
-function ensureMonth(){const m=monthsAvail();if(!UI.month||(!m.includes(UI.month)&&m.length))UI.month=m.length?m[m.length-1]:todayISO().slice(0,7);if(!UI.invDate){const ds=allDates();UI.invDate=ds.length?ds[ds.length-1]:todayISO()}}
-function monthPicker(){const m=monthsAvail();if(!m.includes(UI.month))m.push(UI.month);m.sort();return `<select id="selMonth">${m.map(x=>`<option value="${x}" ${x===UI.month?'selected':''}>${monthLabel(x)}</option>`).join('')}</select>`}
-function wireMonth(){const s=$('#selMonth');if(s)s.onchange=()=>{UI.month=s.value;render()}}
+// Until someone picks a month or an invoice date, both follow the newest figures.
+function ensureMonth(){const m=monthsAvail(),ds=allDates();if(!UI.month||!UI.monthPicked)UI.month=m.length?m[m.length-1]:todayISO().slice(0,7);if(!UI.invDate||!UI.invPicked)UI.invDate=ds.length?ds[ds.length-1]:todayISO()}
+// `current` adds this month even when it has no figures yet, so the first day can be typed in.
+function monthPicker(current){const m=monthsAvail();for(const x of [UI.month,...(current?[todayISO().slice(0,7)]:[])])if(!m.includes(x))m.push(x);m.sort().reverse();return `<select id="selMonth" aria-label="Month">${m.map(x=>`<option value="${x}" ${x===UI.month?'selected':''}>${monthLabel(x)}</option>`).join('')}</select>`}
+function wireMonth(){const s=$('#selMonth');if(s)s.onchange=()=>{UI.month=s.value;UI.monthPicked=true;render()}}
 function monthSum(station,ym){return sumCalc(rowsFor(station,ym+'-01',ym+'-31'))}
 
-/* ---------- daily summary ---------- */
+/* ---------- summary ---------- */
 function selStations(){return OPMODE?SK:(UI.dayOp&&UI.dayOp!=='ALL'?[UI.dayOp]:SK)}
 function selLatest(){const sel=selStations();const d=Object.keys(DATA).filter(k=>sel.some(s=>k.startsWith(s+'|'))).map(k=>k.split('|')[1]).sort();return d.length?d[d.length-1]:allDates().slice(-1)[0]}
 function periodSum(from,to,sel){const per={};for(const s of sel)per[s]=sumCalc(rowsFor(s,from,to));return{per,all:sumCalc(sel.map(s=>per[s])),has:sel.filter(s=>rowsFor(s,from,to).length>0)}}
-function daySum(iso,sel){return periodSum(iso,iso,sel||SK)}
 function nDays(from,to){return Math.round((Date.parse(to+'T00:00:00Z')-Date.parse(from+'T00:00:00Z'))/864e5)+1}
-function deltaHtml(cur,prev,label){
-  if(!prev)return `<span>${label}: —</span>`;
-  const p=(cur-prev)/Math.abs(prev)*100;
-  // Comparing against a near-empty period gives nonsense like "+1450%" — show a dash instead of noise.
-  if(!isFinite(p)||Math.abs(p)>=400)return `<span>${label}: —</span>`;
-  const cls=p>0.05?'up':p<-0.05?'down':'';
-  return `<span class="${cls}">${p>0.05?'▲':p<-0.05?'▼':''} ${Math.abs(p).toFixed(1)}%</span> <span>${label}</span>`;
-}
-function daySummaryHtml(){
-  const ds=allDates();if(!ds.length)return '';
+function dashPeriod(){
   const sel=selStations();
-  if(!UI.dayPicked||!UI.day)UI.day=selLatest(); // follow the newest day (for the chosen operator) until someone picks one
-  const mode=UI.dayMode==='range'?'range':'day';
-  let from,to,title,P,W,labP,labW=null;
+  if(!UI.dayPicked||!UI.day)UI.day=selLatest(); // follow the newest day (for the chosen terminal) until someone picks one
+  const mode=['month','range'].includes(UI.dayMode)?UI.dayMode:'day';
+  let from,to,compare=[];
   if(mode==='day'){
-    from=to=UI.day;title=`${DOWN[dow(from)]}, ${dmy(from)}`;
-    P=periodSum(addDays(from,-1),addDays(from,-1),sel);W=periodSum(addDays(from,-7),addDays(from,-7),sel);
-    labP='vs yesterday';labW='vs last '+DOWN[dow(from)].slice(0,3);
-  }else{
+    from=to=UI.day;
+    compare=[['Day before',addDays(from,-1),addDays(from,-1)],['A week before',addDays(from,-7),addDays(from,-7)]];
+  }else if(mode==='month'){from=UI.month+'-01';to=UI.month+'-'+pad(daysInMonth(UI.month))}
+  else{
     to=UI.rTo||selLatest();from=UI.rFrom||addDays(to,-6);if(from>to){const x=from;from=to;to=x}
-    const n=nDays(from,to);title=`${dmy(from)} – ${dmy(to)} · ${n} day${n>1?'s':''}`;
-    P=periodSum(addDays(from,-n),addDays(from,-1),sel);W=null;labP=`vs previous ${n} day${n>1?'s':''}`;
+    const n=nDays(from,to);compare=[[n>1?`${n} days before`:'Day before',addDays(from,-n),addDays(from,-1)]];
   }
+  return{sel,mode,from,to,compare};
+}
+function pageDash(){
+  const ds=allDates();
+  const actions=`${OPMODE?'':stationSelect('dayOp',UI.dayOp,['ALL','Both terminals'])}${OPMODE?'':`<button type="button" class="btn" data-go="up">${ICONS.upload}Import Excel</button>`}<button type="button" class="btn btn-primary" id="toInv">Invoices</button>`;
+  if(!ds.length)return head('Summary','Ferry settlement',OPMODE?'':`<button type="button" class="btn btn-primary" data-go="up">${ICONS.upload}Import Excel</button>`)+
+    (UI.session&&!UI.loaded?emptyHtml('Loading figures','One moment.'):OPMODE?emptyHtml('No figures yet','They appear here once the terminal office has entered them.'):emptyHtml('No figures yet','Import the monthly sales workbook, or type a day in.','<button type="button" class="btn" data-go="data">Type in daily figures</button>'));
+  const {sel,mode,from,to,compare}=dashPeriod();
   const D=periodSum(from,to,sel),A=D.all;
-  const status=!D.has.length?'<span class="pill warn">No data</span>':(sel.length>1&&D.has.length<sel.length)?`<span class="pill warn">${STATIONS[D.has[0]].name} only</span>`:`<span class="pill ok">${sel.length>1?'Both stations in':STATIONS[sel[0]].name}</span>`;
-  const kp=(l,v,cur,pv,wv)=>`<div><div class="l">${l}</div><div class="v">${v}</div><div class="d">${deltaHtml(cur,pv,labP)}</div>${W?`<div class="d">${deltaHtml(cur,wv,labW)}</div>`:''}</div>`;
-  const row=(name,S,cls)=>`<tr class="${cls||''}"><td>${name}</td><td>${fmtN(S.t)}</td><td class="opt">${fmt(S.a)}</td><td>${fmt(S.C)}</td><td class="opt">${fmtN(S.u)}</td><td class="opt">${fmt(S.charges)}</td><td>${fmt(S.M)}</td></tr>`;
-  const label=k=>`<span class="${STATIONS[k].cls}">${STATIONS[k].name}</span>`;
-  // bars: last 14 days ending on the day (day mode) or every day of the range (max 62)
+  const title=mode==='day'?dLong(from):mode==='month'?monthLabel(UI.month):dRange(from,to);
+  const missing=sel.filter(s=>!D.has.includes(s));
+  const control=mode==='day'
+    ?`<span class="stepper"><button type="button" class="btn btn-icon" id="dayPrev" aria-label="Day before">${ICONS.prev}</button><input type="date" class="date-input" id="dayPick" aria-label="Date" value="${from}" min="${ds[0]}" max="${todayISO()}"><button type="button" class="btn btn-icon" id="dayNext" aria-label="Day after" ${from>=todayISO()?'disabled':''}>${ICONS.next}</button></span>${from===selLatest()?'':'<button type="button" class="link" id="dayLatest">Latest day</button>'}`
+    :mode==='month'?monthPicker()
+    :`<span class="range"><input type="date" class="date-input" id="rFrom" aria-label="From" value="${from}" min="${ds[0]}" max="${todayISO()}"><span class="mut">to</span><input type="date" class="date-input" id="rTo" aria-label="To" value="${to}" min="${ds[0]}" max="${todayISO()}"></span><button type="button" class="link" data-rq="7">Last 7 days</button><button type="button" class="link" data-rq="30">Last 30 days</button>`;
+  const note=missing.length?`<p class="note" style="margin:0 0 18px">${missing.map(s=>SN[s]).join(' and ')} ${missing.length>1?'have':'has'} no figures for ${mode==='day'?'this day':'these dates'}.${OPMODE||mode!=='day'?'':` <button type="button" class="link" id="toData" data-s="${missing[0]}">Type them in</button>`}</p>`:'';
+
+  // one bar a day: the two weeks up to the chosen day, or every day of the period
   let days=[];
   if(mode==='day'){for(let i=13;i>=0;i--)days.push(addDays(from,-i))}
-  else{for(let d=from;d<=to;d=addDays(d,1))days.push(d);if(days.length>62)days=days.slice(-62)}
-  const vals=days.map(d=>periodSum(d,d,sel).all.C),mx=Math.max(...vals,1);
-  const chart=days.map((d,i)=>`<button data-day="${d}" class="${mode==='day'&&d===from?'on':''}" title="${DOWN[dow(d)].slice(0,3)} ${dmy(d)} · RM ${fmt(vals[i])}"><div class="bar" style="height:${Math.max(2,vals[i]/mx*76)}px"></div><div class="lb">${+d.slice(8)}</div></button>`).join('');
-  // footer: month-to-date (day) or range stats
-  let foot;
-  if(mode==='day'){
-    const ym=monthOf(from),mtd=periodSum(ym+'-01',from,sel).all;
-    const mDays=ds.filter(d=>d>=ym+'-01'&&d<=from);const avg=mDays.length?r2(mtd.C/mDays.length):0;
-    let best=null;for(const d of mDays){const c=periodSum(d,d,sel).all.C;if(!best||c>best.c)best={d,c}}
-    foot=`<span>${monthLabel(ym)} to date: <b>RM ${fmt(mtd.C)}</b> collection</span><span><b>${fmtN(mtd.t)}</b> tickets</span><span>net <b>RM ${fmt(mtd.M)}</b></span><span>avg/day <b>RM ${fmt(avg)}</b></span>${best?`<span>best day <b>${dmy(best.d)}</b> (RM ${fmt(best.c)})</span>`:''}`;
-  }else{
-    const rd=ds.filter(d=>d>=from&&d<=to);const avg=rd.length?r2(A.C/rd.length):0;
-    let best=null;for(const d of rd){const c=periodSum(d,d,sel).all.C;if(!best||c>best.c)best={d,c}}
-    foot=`<span><b>${rd.length}</b> day(s) with sales</span><span>avg/day <b>RM ${fmt(avg)}</b></span><span>agent tickets <b>${fmtN(A.u)}</b></span>${best?`<span>best day <b>${dmy(best.d)}</b> (RM ${fmt(best.c)})</span>`:''}`;
-  }
-  const opSel=OPMODE?'':`<select id="dayOp" title="Operator"><option value="ALL" ${!UI.dayOp||UI.dayOp==='ALL'?'selected':''}>All operators</option>${Object.keys(STATIONS).map(k=>`<option value="${k}" ${UI.dayOp===k?'selected':''}>${STATIONS[k].name} · ${esc((CFG.stations[k].buyer||'').replace(/ SDN BHD.*$/i,''))}</option>`).join('')}</select>`;
-  const seg=`<div class="seg" id="dayMode"><button data-m="day" class="${mode==='day'?'on':''}">Day</button><button data-m="range" class="${mode==='range'?'on':''}">Custom range</button></div>`;
-  const ctl=mode==='day'
-   ?`<button class="ib" id="dayPrev" title="Previous day" aria-label="Previous day"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-   <input type="date" id="dayPick" value="${from}" min="${ds[0]}" max="${todayISO()}">
-   <button class="ib" id="dayNext" title="Next day" aria-label="Next day" ${from>=todayISO()?'disabled':''}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
-   <button class="btn ghost sm" id="dayLatest" ${from===selLatest()?'disabled':''}>Latest</button>`
-   :`<input type="date" id="rFrom" value="${from}" min="${ds[0]}" max="${todayISO()}"><span class="sub" style="margin:0">to</span><input type="date" id="rTo" value="${to}" min="${ds[0]}" max="${todayISO()}">
-   <button class="btn ghost sm" data-rq="7">7 days</button><button class="btn ghost sm" data-rq="30">30 days</button><button class="btn ghost sm" data-rq="m">This month</button>`;
-  return `<div class="card">
-  <div class="day-head"><div><h2>${mode==='day'?'Daily summary':'Period summary'}</h2><p class="sub">${title} &nbsp;${status}</p></div>
-   <div class="day-ctl" style="flex-wrap:wrap;justify-content:flex-end">${opSel}${seg}${ctl}</div></div>
-  <div class="day-kpis">${kp('Online collection',fmt(A.C),A.C,P.all.C,W&&W.all.C)}${kp('Online tickets',fmtN(A.t),A.t,P.all.t,W&&W.all.t)}${kp('NSS charges',fmt(A.charges),A.charges,P.all.charges,W&&W.all.charges)}${kp('Net payable',fmt(A.M),A.M,P.all.M,W&&W.all.M)}</div>
-  <div class="tw" style="max-height:none"><table class="day-split"><thead><tr><th>Station</th><th>Tickets</th><th class="opt">Sales</th><th>Collection</th><th class="opt">Agent T.</th><th class="opt">Charges</th><th>Net payable</th></tr></thead><tbody>
-   ${sel.map(k=>row(label(k),D.per[k])).join('')}${sel.length>1?row('Total',A,'sum'):''}</tbody></table></div>
-  <div class="day-chart" role="group" aria-label="Online collection per day">${chart}</div>
-  <div class="day-foot">${foot}</div>
-  </div>`;
+  else{for(let d=from;d<=to&&d<=todayISO();d=addDays(d,1))days.push(d);if(days.length>62)days=days.slice(-62)}
+  const bars=days.map(d=>({day:d,value:periodSum(d,d,sel).all.C}));
+
+  const since=mode==='day'?monthOf(from)+'-01':from,run=periodSum(since,to,sel).all,rd=ds.filter(d=>d>=since&&d<=to&&sel.some(s=>DATA[keyOf(s,d)]));
+  let best=null;for(const d of rd){const c=periodSum(d,d,sel).all.C;if(!best||c>best.c)best={d,c}}
+  const kv=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
+  const stats=`<h2 class="h2">${mode==='day'?`${monthLabel(monthOf(from))} so far`:'In this period'}</h2><dl class="kv">${mode==='day'?kv('Online collection','RM '+fmt(run.C))+kv('Net payout','RM '+money(run.M)):''}${kv('Online tickets',fmtN(run.t))}${kv('Days with sales',rd.length)}${kv('Average a day','RM '+fmt(rd.length?r2(run.C/rd.length):0))}${best?kv(`Best day, ${dShort(best.d).slice(0,-5)}`,'RM '+fmt(best.c)):''}</dl>`;
+
+  const change=(cur,prev)=>{if(!prev)return'';const p=(cur-prev)/Math.abs(prev)*100;
+    // against a nearly empty day the percentage means nothing
+    return !isFinite(p)||Math.abs(p)>=400?'':` <span class="under">${Math.abs(p)<0.05?'same':(p>0?'up ':'down ')+Math.abs(p).toFixed(1)+'%'}</span>`};
+  const cmp=compare.length?`<div class="block"><div class="block-head"><h2>Compared with ${mode==='day'?'other days':'the days before'}</h2></div><div class="scrollx"><table class="sum"><thead><tr><th></th><th>${mode==='day'?dRow(from):'These dates'}</th>${compare.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${[['Online collection','C',fmt],['Online tickets','t',fmtN],['NSS charges','charges',fmt],['Net payout','M',money]].map(([l,f,show])=>`<tr><td>${l}</td><td class="b">${show(A[f])}</td>${compare.map(c=>{const P=periodSum(c[1],c[2],sel);return `<td>${P.has.length?show(P.all[f])+change(A[f],P.all[f]):'-'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div></div>`:'';
+
+  const line=(label,get,show,cls)=>`<tr class="${cls||''}"><td>${label}</td>${sel.map(s=>`<td>${show(get(D.per[s]))}</td>`).join('')}${sel.length>1?`<td class="b">${show(get(A))}</td>`:''}</tr>`;
+  const less=v=>v?'−'+fmt(v):'-',pct=v=>+(v*100).toFixed(2)+'%';
+  const table=`<div class="block"><div class="block-head"><h2>How the payout is worked out</h2></div><div class="scrollx"><table class="sum"><thead><tr><th>RM</th>${sel.map(s=>`<th>${SN[s]}</th>`).join('')}${sel.length>1?'<th>Total</th>':''}</tr></thead><tbody>
+    ${line('Online tickets',S=>S.t,fmtN)}${line('Agent tickets',S=>S.u,fmtN)}${line('Online ticket sales',S=>S.a,fmt)}${line(`Processing fee, ${pct(CFG.rates.proc)}`,S=>S.B,fmt)}${line('Online collection',S=>S.C,fmt,'sub-total')}
+    ${line('Commission with SST',S=>r2(S.D+S.E),less)}${line('Card fee (MDR) with SST',S=>r2(S.F+S.G),less)}${line('Agent commission with SST',S=>S.L,less)}${line('NSS charges',S=>S.charges,less,'sub-total')}${line('Net payout',S=>S.M,money,'total')}
+  </tbody></table></div></div>`;
+
+  return head('Summary',title,actions)+
+  `<div class="filters">${seg('data-m','Period',[['day','Day'],['month','Month'],['range','Dates']],mode)}${control}</div>${note}
+  ${stripHtml([{label:'Online collection',value:A.C},{label:'NSS charges',value:A.charges}],{label:OPMODE?'Net payout':'Net payout to operators',value:A.M})}
+  <div class="two"><section><div class="block-head"><h2>Online collection by day</h2></div>${barsHtml(bars,{label:'Online collection by day',selected:mode==='day'?from:null})}</section><section>${stats}</section></div>
+  ${table}${cmp}`;
 }
 function wireDash(){
-  const set=(d,pick=true)=>{if(!d)return;UI.day=d;UI.dayPicked=pick;UI.dayMode='day';UI.month=monthOf(d);render()};
+  const set=(d,pick=true)=>{if(!d)return;UI.day=d;UI.dayPicked=pick;UI.dayMode='day';UI.month=monthOf(d);UI.monthPicked=true;render()};
+  const on=(id,f)=>{const el=$(id);if(el)el.onclick=f};
   const p=$('#dayPick');if(p)p.onchange=()=>set(p.value);
-  $('#dayPrev')&&($('#dayPrev').onclick=()=>set(addDays(UI.day,-1)));
-  $('#dayNext')&&($('#dayNext').onclick=()=>set(addDays(UI.day,1)));
-  $('#dayLatest')&&($('#dayLatest').onclick=()=>set(selLatest(),false));
-  document.querySelectorAll('.day-chart [data-day]').forEach(b=>b.onclick=()=>set(b.dataset.day));
+  on('#dayPrev',()=>set(addDays(UI.day,-1)));on('#dayNext',()=>set(addDays(UI.day,1)));on('#dayLatest',()=>set(selLatest(),false));
+  on('#toData',()=>{UI.dataSt=$('#toData').dataset.s;UI.month=monthOf(UI.day);UI.monthPicked=true;UI.focusDay=UI.day;go('data')});
+  on('#toInv',()=>{UI.invPicked=true;if($('#dayPick')){UI.invMode='daily';UI.invDate=UI.day}else if($('#selMonth')){UI.invMode='monthly';UI.invDate=UI.month+'-01'}else if($('#rFrom')){UI.invMode='custom';UI.invDate=$('#rFrom').value;UI.invTo=$('#rTo').value}UI.invStation=OPST||(selStations().length>1?'BOTH':selStations()[0]);go('inv')});
+  wireBars(d=>set(d));
   const op=$('#dayOp');if(op)op.onchange=()=>{UI.dayOp=op.value;if(!UI.dayPicked)UI.day=null;render()};
-  document.querySelectorAll('#dayMode button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{
     UI.dayMode=b.dataset.m;
     if(UI.dayMode==='range'&&!UI.rTo){UI.rTo=selLatest();UI.rFrom=addDays(UI.rTo,-6)}
     render()});
   const rf=$('#rFrom'),rt=$('#rTo');
   if(rf)rf.onchange=()=>{if(rf.value){UI.rFrom=rf.value;render()}};
   if(rt)rt.onchange=()=>{if(rt.value){UI.rTo=rt.value;render()}};
-  document.querySelectorAll('[data-rq]').forEach(b=>b.onclick=()=>{
-    const last=selLatest(),q=b.dataset.rq;
-    UI.rTo=last;UI.rFrom=q==='7'?addDays(last,-6):q==='30'?addDays(last,-29):last.slice(0,8)+'01';render()});
+  document.querySelectorAll('[data-rq]').forEach(b=>b.onclick=()=>{UI.rTo=selLatest();UI.rFrom=addDays(UI.rTo,1-b.dataset.rq);render()});
 }
 
-function pageDash(){
-  const ym=UI.month,M=monthSum('MERSING',ym),T=monthSum('TG_GEMOK',ym),all=sumCalc([M,T]);
-  const kpi=(l,v,s)=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s||''}</div></div>`;
-  const stCard=(k,S)=>`<div class="card"><h2 class="${STATIONS[k].cls}">${STATIONS[k].name}</h2><div class="grid g2" style="gap:8px">
-   ${[['Tickets (online)',fmtN(S.t)],['Online collection',fmt(S.C)],['Commission + SST',fmt(r2(S.D+S.E))],['MDR + SST',fmt(r2(S.F+S.G))],['Agent tickets',fmtN(S.u)],['Agent + SST',fmt(S.L)],['NSS total charges',fmt(S.charges)],['Net payable',fmt(S.M)]].map(([a,b])=>`<div><div class="sub" style="margin:0;font-size:12px">${a}</div><b>${b}</b></div>`).join('')}</div></div>`;
-  return `<div class="top"><div><h1>Dashboard</h1><p class="sub">${monthLabel(ym)} · all amounts in RM</p></div><div class="row">${monthPicker()}<button class="btn" data-go="up"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Upload Excel</button><button class="btn ghost" data-go="inv">Make invoice</button></div></div>
-  ${daySummaryHtml()}
-  <h2 style="margin:22px 0 10px">Month overview · ${monthLabel(ym)}</h2>
-  <div class="grid g4">${kpi('Online collection',fmt(all.C),`sales ${fmt(all.a)} + 3% fee ${fmt(all.B)}`)}${kpi('Online tickets',fmtN(all.t),`+ ${fmtN(all.u)} agent tickets`)}${kpi('NSS invoice total',fmt(all.charges),'commission + MDR + agent, incl. SST')}${kpi('Net payable to operators',fmt(all.M),'after all deductions')}</div>
-  <div class="grid ${OPMODE?'':'g2'}">${SK.includes('MERSING')?stCard('MERSING',M):''}${SK.includes('TG_GEMOK')?stCard('TG_GEMOK',T):''}</div>
-  ${allDates().length?'':'<div class="card"><b>No data yet.</b> Go to <b>Upload Excel</b> and drop the SUMMARY SALES file — it will read, save and be ready for invoices straight away.</div>'}`;
-}
-
+/* ---------- daily figures ---------- */
 function pageData(){
-  const ym=UI.month,n=daysInMonth(ym);let body='';const tot={};
-  for(let d=1;d<=n;d++){
-    const iso=`${ym}-${pad(d)}`;const we=[0,6].includes(dow(iso));
-    body+=`<tr class="${we?'we':''}" data-d="${iso}"><td>${DOWN[dow(iso)].slice(0,3)}</td><td>${dmy(iso)}</td>${SK.map(s=>cells(s,iso)).join('')}<td data-c="pay">—</td></tr>`;
+  const ym=UI.month,s=UI.dataSt=SK.includes(UI.dataSt)?UI.dataSt:SK[0];let body='';
+  for(let d=1;d<=daysInMonth(ym);d++){
+    const iso=`${ym}-${pad(d)}`,r=DATA[keyOf(s,iso)];
+    if(iso>todayISO()&&!r)continue;
+    body+=`<tr class="${[0,6].includes(dow(iso))?'we':''}" data-d="${iso}"><td class="l t">${dRow(iso)}</td>${cells(s,iso)}</tr>`;
   }
-  return `<div class="top"><div><h1>Daily Data</h1><p class="sub">Type directly in the blue-line boxes — saves automatically. T = online tickets, A = online sales RM, U = agent tickets.</p></div><div class="row">${monthPicker()}</div></div>
-  <div class="tw"><table><thead><tr><th rowspan="2">Day</th><th rowspan="2">Date</th><th colspan="7" class="mer">MERSING</th><th colspan="7" class="tg">TANJUNG GEMOK</th><th rowspan="2">Combined net</th></tr>
-  <tr><th>T</th><th>A (RM)</th><th>U</th><th title="Actual MDR from gateway. Blank = auto 2.8%">MDR</th><th>Charges</th><th>Net</th><th></th><th>T</th><th>A (RM)</th><th>U</th><th title="Actual MDR from gateway. Blank = auto 2.8%">MDR</th><th>Charges</th><th>Net</th><th></th></tr></thead><tbody id="dataBody">${body}</tbody>
-  <tfoot><tr class="tot" id="dataTot"></tr></tfoot></table></div>`;
+  return head('Daily figures','Type a day in and it saves by itself. Press Enter to go to the next day.',`<button type="button" class="btn" data-go="up">${ICONS.upload}Import Excel</button>`)+
+  `<div class="filters">${seg('data-st','Terminal',SK.map(k=>[k,SN[k]]),s)}${monthPicker(true)}</div>
+  ${body?`<div class="scrollx"><table class="rows keyin"><thead><tr><th class="l">${monthLabel(ym)}</th><th>Online tickets</th><th>Ticket sales (RM)</th><th>Agent tickets</th><th>Card fee (RM)</th><th>NSS charges</th><th>Net payout</th><th>Both terminals</th><th></th></tr></thead><tbody id="dataBody">${body}</tbody><tfoot><tr id="dataTot"></tr></tfoot></table></div>
+  <p class="foot-note mut">Card fee is the actual MDR from the payment gateway. Leave it empty and ${+(CFG.rates.mdr*100).toFixed(2)}% is used.</p>`:emptyHtml('This month has not started','Choose an earlier month.')}`;
 }
+const delBtn=(s,iso)=>DATA[keyOf(s,iso)]?`<button type="button" class="dots" data-del="${s}|${iso}" aria-label="Clear ${dShort(iso)}" title="Clear this day">${ICONS.bin}</button>`:'';
 function cells(s,iso){
-  const r=DATA[keyOf(s,iso)];const c=r?calc(r):null;
-  const inp=(f,step,v,ph)=>`<td><input type="number" min="0" step="${step}" data-s="${s}" data-d="${iso}" data-f="${f}" value="${v}" ${ph?`placeholder="${ph}"`:''}></td>`;
-  return inp('t',1,r?r.t:'')+inp('a',0.01,r?r.a:'')+inp('u',1,r?r.u:'')+inp('m',0.01,r&&r.m!=null?r.m:'',c?fmt(c.F):'auto')+`<td data-c="${s}ch">${c?fmt(c.charges):''}</td><td data-c="${s}net">${c?fmt(c.M):''}</td><td>${r?`<button class="btn ghost sm" data-del="${s}|${iso}" title="Delete day">✕</button>`:''}</td>`;
+  const r=DATA[keyOf(s,iso)],c=r?calc(r):null;
+  const inp=(f,label,step,v,ph)=>`<td class="k" data-l="${label}"><input type="number" inputmode="${step<1?'decimal':'numeric'}" min="0" step="${step}" data-f="${f}" value="${v}" aria-label="${label}, ${dShort(iso)}" ${ph?`placeholder="${ph}"`:''}></td>`;
+  return inp('t','Tickets',1,r?r.t:'')+inp('a','Sales',0.01,r?r.a.toFixed(2):'')+inp('u','Agent',1,r?r.u:'')+inp('m','Card fee',0.01,r&&r.m!=null?r.m.toFixed(2):'',c?fmt(c.F):'Auto')+
+    `<td class="h" data-c="ch">${c?fmt(c.charges):''}</td><td class="a b" data-c="net">${c?money(c.M):'-'}</td><td class="h mut" data-c="pay"></td><td class="h" data-c="del">${delBtn(s,iso)}</td>`;
 }
 function refreshRow(iso){
   const tr=document.querySelector(`#dataBody tr[data-d="${iso}"]`);if(!tr)return;
-  let pay=0,has=false;
-  for(const s of SK){const r=DATA[keyOf(s,iso)];const c=r?calc(r):null;
-    const set=(n,v)=>{const el=tr.querySelector(`[data-c="${s}${n}"]`);if(el)el.textContent=v};
-    set('ch',c?fmt(c.charges):'');set('net',c?fmt(c.M):'');if(c){pay+=c.M;has=true}
-    const mi=tr.querySelector(`input[data-s="${s}"][data-f="m"]`);if(mi)mi.placeholder=c?fmt(c.F):'auto';
-  }
-  tr.querySelector('[data-c="pay"]').textContent=has?fmt(r2(pay)):'—';
-  // delete button visibility
-  SK.forEach((s,i)=>{const td=tr.children[2+i*7+6];if(!td)return;td.innerHTML=DATA[keyOf(s,iso)]?`<button class="btn ghost sm" data-del="${s}|${iso}" title="Delete day">✕</button>`:''});
-  refreshTot();
+  const s=UI.dataSt,r=DATA[keyOf(s,iso)],c=r?calc(r):null,set=(n,v)=>{tr.querySelector(`[data-c="${n}"]`).textContent=v};
+  set('ch',c?fmt(c.charges):'');set('net',c?money(c.M):'-');
+  tr.querySelector('[data-f="m"]').placeholder=c?fmt(c.F):'Auto';
+  tr.querySelector('[data-c="del"]').innerHTML=delBtn(s,iso);
+  refreshPay(tr);refreshTot();
 }
+function refreshPay(tr){let pay=0,has=false;for(const s of SK){const r=DATA[keyOf(s,tr.dataset.d)];if(r){pay+=calc(r).M;has=true}}tr.querySelector('[data-c="pay"]').textContent=has?money(r2(pay)):'-'}
 function refreshTot(){
-  const ym=UI.month,M=monthSum('MERSING',ym),T=monthSum('TG_GEMOK',ym);const el=$('#dataTot');if(!el)return;
-  el.innerHTML=`<td>TOTAL</td><td></td><td>${fmtN(M.t)}</td><td>${fmt(M.a)}</td><td>${fmtN(M.u)}</td><td>${fmt(M.F)}</td><td>${fmt(M.charges)}</td><td>${fmt(M.M)}</td><td></td><td>${fmtN(T.t)}</td><td>${fmt(T.a)}</td><td>${fmtN(T.u)}</td><td>${fmt(T.F)}</td><td>${fmt(T.charges)}</td><td>${fmt(T.M)}</td><td></td><td>${fmt(r2(M.M+T.M))}</td>`;
+  const el=$('#dataTot');if(!el)return;const ym=UI.month,S=monthSum(UI.dataSt,ym),all=sumCalc(SK.map(s=>monthSum(s,ym)));
+  el.innerHTML=`<td class="l t">Total</td><td class="k" data-l="Tickets">${fmtN(S.t)}</td><td class="k" data-l="Sales">${fmt(S.a)}</td><td class="k" data-l="Agent">${fmtN(S.u)}</td><td class="k" data-l="Card fee">${fmt(S.F)}</td><td class="h">${fmt(S.charges)}</td><td class="a">${money(S.M)}</td><td class="h">${money(all.M)}</td><td class="h"></td>`;
 }
 function wireData(){
+  document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{UI.dataSt=b.dataset.st;render()});
   const body=$('#dataBody');if(!body)return;
-  document.querySelectorAll('#dataBody tr').forEach(tr=>{const iso=tr.dataset.d;let pay=0,has=false;for(const s of SK){const r=DATA[keyOf(s,iso)];if(r){pay+=calc(r).M;has=true}}tr.querySelector('[data-c="pay"]').textContent=has?fmt(r2(pay)):'—'});
-  refreshTot();
+  body.querySelectorAll('tr').forEach(refreshPay);refreshTot();
+  if(UI.focusDay){const i=body.querySelector(`tr[data-d="${UI.focusDay}"] input`);UI.focusDay=null;if(i)i.focus()}
+  body.addEventListener('keydown',e=>{
+    if(e.key!=='Enter'||!e.target.dataset.f)return;e.preventDefault();
+    const tr=e.target.closest('tr'),to=e.shiftKey?tr.previousElementSibling:tr.nextElementSibling;
+    const i=to&&to.querySelector(`[data-f="${e.target.dataset.f}"]`);if(i){i.focus();i.select()}else e.target.blur();
+  });
   body.addEventListener('change',async e=>{
-    const i=e.target;if(!i.dataset||!i.dataset.f)return;const s=i.dataset.s,d=i.dataset.d;
-    const cur=DATA[keyOf(s,d)]||{t:0,a:0,u:0,m:null};const rec={t:cur.t,a:cur.a,u:cur.u,m:cur.m};const f=i.dataset.f;rec[f]=i.value===''?(f==='m'?null:0):+i.value;
-    if(rec[f]!==null&&(rec[f]<0||isNaN(rec[f]))){toast('Enter a number ≥ 0');return}
-    const r=await setRecord(s,d,rec,'manual');refreshRow(d);
-    if(UI.session&&r.ok)toast('Saved',1200);else if(!UI.session)toast('Saved on this device — login to save to cloud',2500);
+    const i=e.target,f=i.dataset.f;if(!f)return;const s=UI.dataSt,d=i.closest('tr').dataset.d;
+    const cur=DATA[keyOf(s,d)]||{t:0,a:0,u:0,m:null};const rec={t:cur.t,a:cur.a,u:cur.u,m:cur.m};rec[f]=i.value===''?(f==='m'?null:0):+i.value;
+    if(rec[f]!==null&&(rec[f]<0||isNaN(rec[f]))){toast('Enter a number that is 0 or more.');return}
+    await setRecord(s,d,rec,'manual');if(UI.page==='data'&&UI.dataSt===s)refreshRow(d);
+    if(!UI.session)toast('Kept on this device only. Sign in to save it for everyone.');
   });
   body.addEventListener('click',async e=>{
     const b=e.target.closest('[data-del]');if(!b)return;const k=b.dataset.del;const[s,d]=k.split('|');
-    if(!confirm(`Delete ${STATIONS[s].name} ${dmy(d)}?`))return;
-    if(await cloudDelete(k)){delete DATA[k];DIRTY.delete(k);persistLocal();
-      const tr=document.querySelector(`#dataBody tr[data-d="${d}"]`);SK.forEach((ss,ix)=>{if(ss===s){[0,1,2,3].forEach(j=>{const inp=tr.children[2+ix*7+j].querySelector('input');if(inp){inp.value='';if(j===3)inp.placeholder='auto'}})}});refreshRow(d)}
+    if(!await confirmBox({title:`Clear ${dShort(d)}?`,text:`The ${SN[s]} figures for this day are deleted.`,ok:'Clear day',danger:true}))return;
+    if(await cloudDelete(k)){delete DATA[k];DIRTY.delete(k);persistLocal();const tr=document.querySelector(`#dataBody tr[data-d="${d}"]`);if(tr)tr.querySelectorAll('input').forEach(i=>{i.value=''});refreshRow(d);setSync()}
   });
 }
 
+/* ---------- import ---------- */
 function pageUp(){
-  const st=UI.staged;
-  let h=`<div class="top"><div><h1>Upload Excel</h1><p class="sub">Drop the <b>SUMMARY SALES MERSING AND TANJUNG GEMOK</b> workbook. Every monthly tab (2609, 2610 …) is read automatically; days already in the system are updated, not duplicated.</p></div></div>
-  <div class="drop" id="drop"><div style="color:var(--mute);margin-bottom:6px"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></div><b>Drop .xlsx here or click to choose</b><div class="sub" style="margin:6px 0 0">Reads: No. of tickets · Ticket sales · Agent tickets per station per day. Everything else is calculated.</div><input type="file" id="fileIn" accept=".xlsx,.xls" class="hide"></div>`;
+  const st=UI.staged,ln=UI.lastImport;
+  let h=head('Import Excel','The SUMMARY SALES MERSING AND TANJUNG GEMOK workbook. Every monthly tab is read, and days already here are updated.','<button type="button" class="btn" data-go="data">Back to daily figures</button>');
   if(st){
-    const c={new:0,update:0,same:0};st.rows.forEach(r=>c[r.status]++);
-    const bySt=SK.map(s=>{const rr=st.rows.filter(r=>r.station===s);const S=sumCalc(rr.map(r=>calc(r)));return `<tr><td class="${STATIONS[s].cls}"><b>${STATIONS[s].name}</b></td><td>${rr.length}</td><td>${fmtN(S.t)}</td><td>${fmt(S.a)}</td><td>${fmtN(S.u)}</td><td>${fmt(S.M)}</td></tr>`}).join('');
-    h+=`<div class="card" style="margin-top:14px"><h2>Preview — ${esc(st.file)}</h2><div class="row" style="margin-bottom:10px"><span class="pill ok">${c.new} new</span><span class="pill warn">${c.update} will update</span><span class="pill">${c.same} unchanged</span><span class="sub" style="margin:0">${esc(st.notes.join(' · '))}</span></div>
-    <div class="tw"><table><thead><tr><th>Station</th><th>Days</th><th>Tickets</th><th>Online sales</th><th>Agent T.</th><th>Net payable</th></tr></thead><tbody>${bySt}</tbody></table></div>
-    <div class="row" style="margin-top:12px"><button class="btn" id="btnImp" ${c.new+c.update?'':'disabled'}>Save ${c.new+c.update} row(s) ${UI.session?'to cloud':'(this device)'}</button><button class="btn ghost" id="btnCancelImp">Cancel</button>${UI.session?'':'<span class="pill warn">Not logged in — data will stay on this device only</span>'}</div></div>`;
+    const c={new:0,update:0,same:0};st.rows.forEach(r=>c[r.status]++);const n=c.new+c.update;
+    const bySt=SK.map(s=>{const rr=st.rows.filter(r=>r.station===s);const S=sumCalc(rr.map(r=>calc(r)));return `<tr><td>${SN[s]}</td><td>${rr.length}</td><td>${fmtN(S.t)}</td><td>${fmt(S.a)}</td><td>${fmtN(S.u)}</td><td class="b">${money(S.M)}</td></tr>`}).join('');
+    const dates=st.rows.map(r=>r.date).sort();
+    return h+`<div class="block-head"><div><h2>Check before saving</h2><p>${esc(st.file)}, ${dRange(dates[0],dates[dates.length-1])}</p></div></div>
+    <dl class="figures"><div><dt>New</dt><dd>${c.new}</dd></div><div><dt>Changed</dt><dd>${c.update}</dd></div><div><dt>Same as before</dt><dd>${c.same}</dd></div></dl>
+    <div class="scrollx"><table class="sum"><thead><tr><th>Terminal</th><th>Days</th><th>Tickets</th><th>Sales (RM)</th><th>Agent tickets</th><th>Net payout</th></tr></thead><tbody>${bySt}</tbody></table></div>
+    ${UI.session?'':'<p class="note bad" style="margin-top:18px"><b>You are not signed in.</b> The figures stay on this device only.</p>'}
+    <div class="day-acts"><button type="button" class="btn btn-primary" id="btnImp" ${n?'':'disabled'}>${n?`Save ${n} ${n>1?'entries':'entry'}`:'Nothing to save'}</button><button type="button" class="btn" id="btnCancelImp">Cancel</button></div>`;
   }
-  if(UI.lastImport&&!st){h+=`<div class="card" style="margin-top:14px"><h2>Import complete</h2><p class="sub">${dmy(UI.lastImport.from)} → ${dmy(UI.lastImport.to)} is saved. Generate invoices now:</p><div class="row"><button class="btn" id="btnInvNow">Daily invoices for imported days</button><button class="btn ghost" data-go="inv">Open Invoices</button></div></div>`}
-  return h;
+  if(ln)h+=`<div class="box" style="max-width:860px;margin-bottom:24px"><h2 class="h2">Saved</h2><p class="mut" style="margin:4px 0 16px">${dRange(ln.from,ln.to)}</p><div class="topbar-actions"><button type="button" class="btn btn-primary" id="btnInvNow">Daily invoices for these days</button><button type="button" class="btn" data-go="dash">See the summary</button></div></div>`;
+  return h+`<label class="dropzone" id="drop">${ICONS.upload}<b>${ln?'Import another file':'Drop the Excel file here, or choose it'}</b><span class="mut">Reads tickets, ticket sales, agent tickets and card fee for each day. You check the totals before anything is saved.</span><input type="file" id="fileIn" accept=".xlsx,.xls" class="sr"></label>`;
 }
 function wireUp(){
-  const d=$('#drop'),f=$('#fileIn');if(!d)return;
-  d.onclick=()=>f.click();f.onchange=()=>f.files[0]&&handleFile(f.files[0]);
-  d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');
-  d.ondrop=e=>{e.preventDefault();d.classList.remove('over');e.dataTransfer.files[0]&&handleFile(e.dataTransfer.files[0])};
+  const d=$('#drop'),f=$('#fileIn');
+  if(d){f.onchange=()=>f.files[0]&&handleFile(f.files[0]);
+    d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');
+    d.ondrop=e=>{e.preventDefault();d.classList.remove('over');e.dataTransfer.files[0]&&handleFile(e.dataTransfer.files[0])}}
   $('#btnImp')&&($('#btnImp').onclick=confirmImport);$('#btnCancelImp')&&($('#btnCancelImp').onclick=()=>{UI.staged=null;render()});
-  $('#btnInvNow')&&($('#btnInvNow').onclick=()=>{go('inv');UI.invMode='daily';batchDaily(UI.lastImport.from,UI.lastImport.to,'BOTH')});
+  $('#btnInvNow')&&($('#btnInvNow').onclick=()=>{UI.invMode='daily';UI.invDoc='nss';UI.page='inv';batchDaily(UI.lastImport.from,UI.lastImport.to,'BOTH')});
 }
 
+/* ---------- invoices ---------- */
+const INV_MODES=[['daily','Day'],['weekly','Week'],['monthly','Month'],['custom','Dates']];
 function pageInv(){
-  const dateRow=UI.invMode==='custom'?`<label class="f">From<input type="date" id="invFrom" value="${UI.invDate}"></label><label class="f">To<input type="date" id="invTo" value="${UI.invTo||UI.invDate}"></label>`:`<label class="f">${UI.invMode==='monthly'?'Any date in month':UI.invMode==='weekly'?'Any date in week':'Date'}<input type="date" id="invDate" value="${UI.invDate}"></label>`;
-  const p=UI.invMode==='custom'?{label:`${dmy(UI.invDate)} - ${dmy(UI.invTo||UI.invDate)}`}:periodFor(UI.invMode,UI.invDate);
-  const isSales=UI.invDoc==='sales';
-  return `<div class="top"><div><h1>Invoices</h1><p class="sub">${isSales?'Ferry ticket SALES invoice (issued by the ferry company) — generated from the saved daily data.':'NSS settlement e-invoice (charges billed to the ferry company).'} Print → “Save as PDF”.</p></div></div>
-  <div class="card"><div class="row" style="align-items:flex-end;gap:14px;margin-bottom:12px">
-   <div><div class="sub" style="margin:0 0 4px;font-size:12px">Document</div><div class="seg" id="segDoc"><button data-d="nss" class="${!isSales?'on':''}">NSS charges</button><button data-d="sales" class="${isSales?'on':''}">Ticket sales (ferry co.)</button></div></div></div>
-  <div class="row" style="align-items:flex-end;gap:14px">
-   <div><div class="sub" style="margin:0 0 4px;font-size:12px">Period</div><div class="seg" id="segMode">${['daily','weekly','monthly','custom'].map(m=>`<button data-m="${m}" class="${UI.invMode===m?'on':''}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div></div>
-   ${OPMODE?`<label class="f">Station<select id="invSt"><option value="${OPST}" selected>${STATIONS[OPST].name}</option></select></label>`:`<label class="f">Station<select id="invSt"><option value="BOTH" ${UI.invStation==='BOTH'?'selected':''}>Both (2 invoices)</option><option value="MERSING" ${UI.invStation==='MERSING'?'selected':''}>Mersing</option><option value="TG_GEMOK" ${UI.invStation==='TG_GEMOK'?'selected':''}>Tanjung Gemok</option></select></label>`}
-   ${dateRow}<button class="btn" id="btnGen">Generate</button></div>
-   <p class="sub" style="margin:10px 0 0">Period: <b>${esc(p.label)}</b></p></div>
-  <div class="card"><h2>Batch</h2><div class="row"><button class="btn ghost" id="btnBatchMonth">All daily invoices for ${monthLabel(UI.month||UI.invDate.slice(0,7))} (${monthsDaysCount()} days)</button><span class="sub" style="margin:0">One PDF with a page per day per station.</span></div></div>
-  <div id="invBar" class="card hide"><div class="row"><button class="btn" id="btnPrint">Print / Save as PDF</button><span id="mailBtns" class="row"></span><button class="btn ghost" id="btnCloseInv">Close preview</button></div></div>
+  const isSales=UI.invDoc==='sales',ym=monthOf(UI.invDate),n=monthsDaysCount(ym);
+  const p=UI.invMode==='custom'?null:periodFor(UI.invMode,UI.invDate);
+  const date=UI.invMode==='custom'
+    ?`<span class="range"><input type="date" class="date-input" id="invDate" aria-label="From" value="${UI.invDate}"><span class="mut">to</span><input type="date" class="date-input" id="invTo" aria-label="To" value="${UI.invTo||UI.invDate}"></span>`
+    :`<span class="stepper"><button type="button" class="btn btn-icon" data-step="-1" aria-label="Earlier">${ICONS.prev}</button><input type="date" class="date-input" id="invDate" aria-label="${{daily:'Date',weekly:'Any day in the week',monthly:'Any day in the month'}[UI.invMode]}" value="${UI.invDate}"><button type="button" class="btn btn-icon" data-step="1" aria-label="Later">${ICONS.next}</button></span>`;
+  const label=UI.invBatch?`Every day from ${dRange(UI.invBatch.from,UI.invBatch.to)}`:p?(p.from===p.to?dLong(p.from):dRange(p.from,p.to)):dRange(...[UI.invDate,UI.invTo||UI.invDate].sort());
+  return head('Invoices',label,`<button type="button" class="btn" id="btnBatchMonth" ${n?'':'disabled'}>All daily invoices, ${monthLabel(ym)}</button><button type="button" class="btn btn-primary" id="btnPrint">${ICONS.print}Print or save as PDF</button>`)+
+  `<div class="filters">${seg('data-doc','Document',[['nss','NSS charges'],['sales','Ticket sales']],UI.invDoc)}${OPMODE?'':stationSelect('invSt',UI.invStation,['BOTH','Both terminals'])}${seg('data-im','Period',INV_MODES,UI.invMode)}${date}<span class="topbar-actions" id="mailBtns" style="width:auto"></span></div>
+  <p class="mut" style="margin-bottom:16px">${isSales?'Ticket sales invoice, issued by the ferry company.':'What NSS charges the ferry company: commission, card fee and agent commission.'}</p>
   <div id="invPreview"></div>`;
 }
-function monthsDaysCount(){const ym=UI.month||UI.invDate.slice(0,7);return new Set(Object.keys(DATA).filter(k=>k.split('|')[1].startsWith(ym)).map(k=>k.split('|')[1])).size}
-function batchDaily(from,to,station){
-  const dates=allDates().filter(d=>d>=from&&d<=to);const list=[];
-  for(const d of dates)for(const v of genInvoices(station,'daily',d))list.push(v);
-  render();setTimeout(()=>showInvoices(list),0);
+function monthsDaysCount(ym){return new Set(Object.keys(DATA).filter(k=>k.split('|')[1].startsWith(ym)).map(k=>k.split('|')[1])).size}
+function batchDaily(from,to,station){UI.invBatch={from,to,station};render()}
+function invoiceList(){
+  const b=UI.invBatch;
+  if(!b)return genInvoices(UI.invStation,UI.invMode,UI.invDate,UI.invTo||UI.invDate);
+  return allDates().filter(d=>d>=b.from&&d<=b.to).flatMap(d=>genInvoices(b.station,'daily',d));
 }
-function renderInvPreview(){
-  const list=UI.invList||[];const host=$('#invPreview');
-  if(host)host.innerHTML=`<p class="sub">${list.length} invoice(s) ready — scroll the preview below.</p>`;
-  const mb=$('#mailBtns');if(mb)mb.innerHTML=list.length<=4?list.map(v=>`<a class="btn ghost" style="text-decoration:none" href="${mailto(v)}">Email ${esc(STATIONS[v.station].name)}</a>`).join(''):'';
+function showInvoices(list){
+  UI.invList=list;const wrap=$('#invoiceHostWrap');wrap.hidden=!list.length;
+  $('#invoiceHost').innerHTML=list.map(v=>v.doc==='sales'?salesInvoiceHtml(v):invoiceHtml(v)).join('');fitSheets();
+  $('#invPreview').innerHTML=list.length?`<p class="count">${list.length} ${list.length>1?'invoices':'invoice'} below${list.length>1&&!UI.invBatch?', one for each terminal':''}.</p>`:emptyHtml('No sales on these dates','Choose another date, or add the figures first.');
+  $('#btnPrint').disabled=!list.length;
+  $('#mailBtns').innerHTML=list.length&&list.length<=4?list.map(v=>`<a class="btn" href="${mailto(v)}">Email ${list.length>1?esc(SN[v.station]):'this invoice'}</a>`).join(''):'';
 }
 function mailto(v){
   if(v.doc==='sales'){const sub=encodeURIComponent(`Sales Invoice ${v.no} — ${v.stn} (${v.p.label})`);const body=encodeURIComponent(`Please find the ferry ticket sales invoice ${v.no} for ${v.stn}, period ${v.p.label}.\n\nTicket sales (RM): ${fmt(v.excl)}\nTotal incl. tax (RM): ${fmt(v.incl)}\n\nRegards,\n${v.C.buyer}`);return `mailto:${v.C.email}?subject=${sub}&body=${body}`;}
@@ -913,78 +770,94 @@ function mailto(v){
   return `mailto:${v.C.email}?subject=${sub}&body=${body}`;
 }
 function wireInv(){
-  const q=s=>document.querySelector(s);
-  const sd=q('#segDoc');if(sd)sd.onclick=e=>{const b=e.target.closest('button');if(b){UI.invDoc=b.dataset.d;render()}};
-  q('#segMode').onclick=e=>{const b=e.target.closest('button');if(b){UI.invMode=b.dataset.m;render()}};
-  q('#invSt').onchange=e=>UI.invStation=e.target.value;
-  if(q('#invDate'))q('#invDate').onchange=e=>{UI.invDate=e.target.value;render()};
-  if(q('#invFrom')){q('#invFrom').onchange=e=>{UI.invDate=e.target.value};q('#invTo').onchange=e=>{UI.invTo=e.target.value}}
-  q('#btnGen').onclick=()=>{
-    const st=q('#invSt').value;UI.invStation=st;
-    const list=genInvoices(st,UI.invMode,UI.invDate,UI.invTo||UI.invDate);
-    if(!list.length)return toast('No saved sales for that period/station.');
-    showInvoices(list);
-  };
-  q('#btnBatchMonth').onclick=()=>{const ym=UI.month||UI.invDate.slice(0,7);batchDaily(ym+'-01',ym+'-31',q('#invSt').value)};
-  q('#btnPrint')&&(q('#btnPrint').onclick=()=>window.print());
-  q('#btnCloseInv')&&(q('#btnCloseInv').onclick=()=>{$('#invoiceHostWrap').classList.add('hide');UI.invList=null;render()});
-  if(UI.invList){$('#invBar').classList.remove('hide');renderInvPreview()}
+  const pick=f=>{UI.invBatch=null;UI.invPicked=true;f();render()};
+  document.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>{UI.invDoc=b.dataset.doc;render()});
+  document.querySelectorAll('[data-im]').forEach(b=>b.onclick=()=>pick(()=>{UI.invMode=b.dataset.im}));
+  document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>pick(()=>{
+    const n=+b.dataset.step,m=UI.invMode;
+    if(m==='monthly'){const[y,mo]=UI.invDate.split('-').map(Number);UI.invDate=new Date(Date.UTC(y,mo-1+n,1)).toISOString().slice(0,10)}
+    else UI.invDate=addDays(UI.invDate,m==='weekly'?7*n:n)}));
+  const s=$('#invSt');if(s)s.onchange=()=>{UI.invStation=s.value;if(UI.invBatch)UI.invBatch.station=s.value;render()};
+  $('#invDate').onchange=e=>{if(e.target.value)pick(()=>{UI.invDate=e.target.value})};
+  const t=$('#invTo');if(t)t.onchange=()=>{if(t.value)pick(()=>{UI.invTo=t.value})};
+  $('#btnBatchMonth').onclick=()=>{const ym=monthOf(UI.invDate);batchDaily(ym+'-01',ym+'-'+pad(daysInMonth(ym)),UI.invStation)};
+  $('#btnPrint').onclick=()=>window.print();
+  showInvoices(invoiceList());
 }
 
+/* ---------- settings ---------- */
 function pageSet(){
   const R=CFG.rates,P=CFG.supplier;
-  const f=(path,label,v,type='text')=>`<label class="f">${label}<input type="${type}" data-cfg="${path}" value="${esc(v)}" ${type==='number'?'step="any"':''}></label>`;
-  const st=s=>{const c=CFG.stations[s];return `<div class="card"><h2 class="${STATIONS[s].cls}">${STATIONS[s].name} — buyer & payee</h2><div class="grid g2">${f(`stations.${s}.buyer`,'Buyer name',c.buyer)}${f(`stations.${s}.email`,'Buyer email',c.email,'email')}${f(`stations.${s}.tin`,'Buyer TIN',c.tin)}${f(`stations.${s}.reg`,'Buyer registration no.',c.reg)}${f(`stations.${s}.addr`,'Buyer address',c.addr)}${f(`stations.${s}.contact`,'Buyer contact no.',c.contact)}${f(`stations.${s}.prefix`,'Invoice no. prefix',c.prefix)}${f(`stations.${s}.payee`,'Payment label',c.payee)}${f(`stations.${s}.bank`,'Bank',c.bank)}${f(`stations.${s}.acc`,'Account no.',c.acc)}</div></div>`};
-  return `<div class="top"><div><h1>Settings</h1><p class="sub">Rates apply to all stations and all months (recalculated live). Blank buyer TIN/address will print “-” until you fill them.</p></div><button class="btn" id="btnSaveCfg">Save settings</button></div>
-  <div class="card"><h2>Rates</h2><div class="grid g4">${f('rates.commission','Commission RM / ticket',R.commission,'number')}${f('rates.sst','SST (0.08 = 8%)',R.sst,'number')}${f('rates.mdr','MDR (0.028 = 2.8%)',R.mdr,'number')}${f('rates.proc','Processing fee (0.03 = 3%)',R.proc,'number')}${f('rates.payoutDays','Payout days after period end',R.payoutDays,'number')}</div></div>
+  const f=(path,label,v,type='text',wide)=>`<div class="field${wide?' wide-s':''}"><label for="c-${path}">${label}</label><input class="input" id="c-${path}" type="${type}" data-cfg="${path}" value="${esc(v)}" ${type==='number'?'step="any" inputmode="decimal"':''}></div>`;
+  const block=(title,text,inner,cls)=>`<section class="block"><div class="block-head"><div><h2>${title}</h2>${text?`<p>${text}</p>`:''}</div></div><div class="setform ${cls||''}">${inner}</div></section>`;
+  const st=s=>{const c=CFG.stations[s],k=`stations.${s}.`;return block(SN[s],'The ferry company as printed on invoices, and where its payout goes. An empty TIN or address prints as a dash.',
+    f(k+'buyer','Company name',c.buyer,'text',1)+f(k+'email','Email',c.email,'email',1)+f(k+'tin','TIN',c.tin)+f(k+'reg','Registration no.',c.reg)+f(k+'addr','Address',c.addr,'text',1)+f(k+'contact','Phone',c.contact)+f(k+'prefix','Invoice number starts with',c.prefix)+f(k+'payee','Payout label',c.payee,'text',1)+f(k+'bank','Bank',c.bank)+f(k+'acc','Account no.',c.acc))};
+  const n=Object.keys(DATA).length;
+  return head('Settings','Rates, and the details printed on invoices.',`<span class="menu-wrap grow"><button type="button" class="btn" data-menu-btn aria-haspopup="menu" aria-expanded="false">Backup</button><span class="menu" role="menu"><button type="button" role="menuitem" id="btnExp">${ICONS.download}Download a backup</button><label>${ICONS.upload}Restore from a file<input type="file" id="fileRestore" accept=".json" class="sr"></label></span></span>`)+
+  `<form id="cfgForm">${block('Rates','Used for both terminals and every date. Changing one recalculates past days too.',
+    f('rates.commission','Commission per ticket (RM)',R.commission,'number')+f('rates.sst','SST (0.08 is 8%)',R.sst,'number')+f('rates.mdr','Card fee, MDR (0.028 is 2.8%)',R.mdr,'number')+f('rates.proc','Processing fee (0.03 is 3%)',R.proc,'number')+f('rates.payoutDays','Days from period end to payout',R.payoutDays,'number'),'r5')}
   ${SK.map(st).join('')}
-  <div class="card"><h2>Supplier (NSS)</h2><div class="grid g2">${f('supplier.name','Name',P.name)}${f('supplier.tin','TIN',P.tin)}${f('supplier.reg','Registration no.',P.reg)}${f('supplier.sst','SST ID',P.sst)}${f('supplier.email','E-invoice email',P.email,'email')}${f('supplier.addr','Address',P.addr)}${f('supplier.tel','Tel/Fax',P.tel)}${f('supplier.bankName','Bank',P.bankName)}${f('supplier.bankAcc','Account no.',P.bankAcc)}${f('supplier.bankHolder','Account name',P.bankHolder)}</div></div>
-  <div class="card"><h2>Backup</h2><div class="row"><button class="btn ghost" id="btnExp">Download backup (JSON)</button><label class="btn ghost" style="cursor:pointer">Restore backup<input type="file" id="fileRestore" accept=".json" class="hide"></label><span class="sub" style="margin:0">${Object.keys(DATA).length} station-days stored.</span></div></div>`;
+  ${block('NSS, the supplier','Printed at the top of every NSS invoice.',f('supplier.name','Company name',P.name,'text',1)+f('supplier.tin','TIN',P.tin)+f('supplier.reg','Registration no.',P.reg)+f('supplier.sst','SST ID',P.sst)+f('supplier.email','E-invoice email',P.email,'email',1)+f('supplier.addr','Address',P.addr,'text',1)+f('supplier.tel','Phone and fax',P.tel,'text',1)+f('supplier.bankName','Bank',P.bankName)+f('supplier.bankAcc','Account no.',P.bankAcc)+f('supplier.bankHolder','Account name',P.bankHolder,'text',1))}
+  <div class="entry-bar" style="margin-top:28px"><span class="mut">${fmtN(n)} daily entries stored</span><button type="submit" class="btn btn-primary" id="btnSaveCfg">Save settings</button></div></form>`;
 }
 function wireSet(){
   document.querySelectorAll('[data-cfg]').forEach(i=>i.onchange=()=>{const path=i.dataset.cfg.split('.');let o=CFG;for(let k=0;k<path.length-1;k++)o=o[path[k]];const last=path[path.length-1];o[last]=i.type==='number'?+i.value:i.value});
-  $('#btnSaveCfg').onclick=saveCfg;
+  $('#cfgForm').onsubmit=e=>{e.preventDefault();saveCfg()};
   $('#btnExp').onclick=()=>{const blob=new Blob([JSON.stringify({data:DATA,cfg:CFG,und:UND},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`ferry-backup-${todayISO()}.json`;a.click()};
-  $('#fileRestore').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(j.data){Object.assign(DATA,j.data);Object.keys(j.data).forEach(k=>DIRTY.add(k))}if(j.und){const have=new Set(UND.map(uKey));for(const u of j.und)if(!have.has(uKey(u))){UND.push(u);UDIRTY.add(uKey(u))}}if(j.cfg){CFG=mergeCfg(j.cfg);CFG.ver=CFG_VER}persistLocal();if(UI.session)await cloudPush([...DIRTY]);toast('Backup restored');render()}catch(err){toast('Bad backup file')}};
+  $('#fileRestore').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
+    let j;try{j=JSON.parse(await file.text());if(!j||typeof j!=='object')throw 0}catch(err){toast('This is not a backup file.');return}
+    if(!await confirmBox({title:'Restore this backup?',text:`${file.name} has ${Object.keys(j.data||{}).length} days of figures. Days already here are replaced by the ones in the file.`,ok:'Restore'}))return;
+    try{if(j.data){Object.assign(DATA,j.data);Object.keys(j.data).forEach(k=>DIRTY.add(k))}if(j.und){const have=new Set(UND.map(uKey));for(const u of j.und)if(!have.has(uKey(u))){UND.push(u);UDIRTY.add(uKey(u))}}if(j.cfg){CFG=mergeCfg(j.cfg);CFG.ver=CFG_VER}persistLocal();if(UI.session)await cloudPush([...DIRTY]);toast('Backup restored.');render()}catch(err){toast('This is not a backup file.')}};
 }
 
-
+/* ---------- undersales ---------- */
+const UND_START='2026-10-06';
 function pageUnd(){
-  const start=UI.undStart||'2026-10-06';
-  const card=st=>{const L=undLedger(st),bal=L.length?L[L.length-1].bal:0;
-    return `<div class="card"><div class="row" style="justify-content:space-between"><h2 class="${STATIONS[st].cls}" style="margin:0">UNDERSALES TRACKER — ${STATIONS[st].name}</h2><div style="text-align:right"><div class="sub" style="margin:0;font-size:12px">Outstanding balance (RM)</div><b style="font-size:22px;${bal>0.004?'color:var(--bad)':''}">${fmt(bal)}</b></div></div>
-    <div class="tw" style="margin-top:10px;max-height:46vh"><table><thead><tr><th>Date</th><th>Description</th><th>Undersale (RM)</th><th>Recovered (RM)</th><th>Balance (RM)</th><th>Date cleared</th><th></th></tr></thead><tbody>
-    ${L.map(r=>`<tr><td>${dmy(r.date)}</td><td style="text-align:left;white-space:normal">${esc(r.desc)}</td><td>${r.kind==='undersale'?fmt(r.amount):''}</td><td>${r.kind==='recovery'?fmt(r.amount):''}</td><td>${fmt(r.bal)}</td><td>${r.cleared?dmy(r.cleared):''}</td><td><button class="btn ghost sm" data-udel="${esc(r.key)}">✕</button></td></tr>`).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--mute)">No entries yet</td></tr>'}</tbody></table></div>
-    <div class="row" style="margin-top:10px;align-items:flex-end"><label class="f">Date<input type="date" id="ua_d_${st}" value="${todayISO()}"></label><label class="f">Type<select id="ua_k_${st}"><option value="undersale">Undersale</option><option value="recovery">Recovered</option></select></label><label class="f">Amount (RM)<input type="number" step="0.01" min="0" id="ua_a_${st}" style="width:110px"></label><label class="f" style="flex:1;min-width:160px">Description<input type="text" id="ua_t_${st}" placeholder="e.g. Agent under-charged: booking ..."></label><button class="btn" data-uadd="${st}">Add</button></div></div>`};
-  return `<div class="top"><div><h1>Undersales</h1><p class="sub">When a settlement nets <b>negative</b> (agent commission &gt; online net), the shortfall is an undersale. Later positive settlements recover it. Same layout as your UNDERSALES Excel.</p></div>
-   <div class="row"><label class="btn ghost" style="cursor:pointer">Import UNDERSALES Excel<input type="file" id="undFile" accept=".xlsx,.xls" class="hide"></label><button class="btn ghost" id="undExport">⬇ Export Excel</button></div></div>
-  <div class="card"><h2>Suggest from daily data</h2><p class="sub" style="margin:0 0 8px">Tue/Wed/Thu settle on their own day; Fri+Sat+Sun+Mon settle together on Monday (this reproduces your Mersing Excel exactly). Days already in the tracker are skipped. Review before adding.</p>
-   <div class="row" style="align-items:flex-end"><label class="f">Track from (first batch day)<input type="date" id="undStart" value="${start}"></label><button class="btn" id="undSug">Find undersales / recoveries</button></div><div id="undSugOut"></div></div>
-  ${SK.map(card).join('')}`;
+  const led=SK.map(s=>[s,undLedger(s)]),bal=L=>L.length?L[L.length-1].bal:0;
+  const actions=OPMODE?'':`<span class="menu-wrap grow"><button type="button" class="btn" data-menu-btn aria-haspopup="menu" aria-expanded="false">Excel</button><span class="menu" role="menu"><label>${ICONS.upload}Import tracker<input type="file" id="undFile" accept=".xlsx,.xls" class="sr"></label><button type="button" role="menuitem" id="undExport">${ICONS.download}Download tracker</button></span></span><button type="button" class="btn" id="undSug">Find from daily figures</button><button type="button" class="btn btn-primary" id="undAddBtn">Add entry</button>`;
+  return head('Undersales','When charges are more than a settlement, the shortfall is kept here and taken back from later payouts.',actions)+
+  `<dl class="figures">${led.map(([s,L])=>`<div class="${bal(L)>0.004?'bad':''}"><dt>${SN[s]} still owes</dt><dd>RM ${fmt(bal(L))}</dd></div>`).join('')}</dl>
+  ${led.map(([s,L])=>`<section class="block"><div class="block-head"><h2>${SN[s]}</h2></div>${L.length?`<div class="scrollx"><table class="rows"><thead><tr><th class="l">Date</th><th class="l">What for</th><th>Shortfall (RM)</th><th>Taken back</th><th>Still owed</th><th class="l">Status</th>${OPMODE?'':'<th></th>'}</tr></thead><tbody>
+    ${L.slice().reverse().map(r=>{const u=r.kind==='undersale';return `<tr><td class="l t">${dShort(r.date)}</td><td class="l m wrap">${esc(r.desc)}</td><td class="${u?'a':'h'}">${u?fmt(r.amount):''}</td><td class="${u?'h':'a'}">${u?'':'−'+fmt(r.amount)}</td><td class="m" data-l="Owed after">${fmt(r.bal)}</td><td class="l s">${u?(r.cleared?`<span class="pill pill-good">Cleared ${dRow(r.cleared).slice(4)}</span>`:'<span class="pill pill-warn">Owed</span>'):'<span class="pill pill-neutral">Taken back</span>'}</td>${OPMODE?'':`<td class="x"><div class="row-actions"><button type="button" class="link danger" data-udel="${esc(r.key)}">Delete</button></div></td>`}</tr>`}).join('')}</tbody></table></div>`:`<p class="mut">Nothing recorded.</p>`}</section>`).join('')}`;
+}
+const undSaved=(r,what)=>r.cloud===true?`${what}.`:r.cloud===false?`${what} on this device, but not saved for everyone. Try again later.`:`${what} on this device only. Sign in to save it for everyone.`;
+function undAddDialog(){
+  const box=openDialog(`<h3>Add an undersales entry</h3><form id="uaForm" style="margin-top:16px">
+    <div class="field"><label for="ua_s">Terminal</label><select id="ua_s">${SK.map(s=>`<option value="${s}">${SN[s]}</option>`).join('')}</select></div>
+    <div class="field"><label for="ua_k">Type</label><select id="ua_k"><option value="undersale">Shortfall, the operator owes this</option><option value="recovery">Taken back from a payout</option></select></div>
+    <div class="field-row"><div class="field"><label for="ua_d">Date</label><input type="date" id="ua_d" required value="${todayISO()}"></div><div class="field"><label for="ua_a">Amount (RM)</label><input type="number" id="ua_a" inputmode="decimal" step="0.01" min="0.01" required></div></div>
+    <div class="field"><label for="ua_t">What for (optional)</label><input type="text" id="ua_t" placeholder="e.g. agent undercharged on a booking"></div>
+    <div class="modal-actions"><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn btn-primary">Add entry</button></div></form>`);
+  box.querySelector('form').onsubmit=async e=>{e.preventDefault();const v=id=>$(id).value,kind=v('#ua_k'),amount=+v('#ua_a');
+    if(!v('#ua_d')||!(amount>0))return;
+    const r=await undAdd([{station:v('#ua_s'),date:v('#ua_d'),kind,amount,desc:v('#ua_t').trim()||(kind==='recovery'?'Recovered from settlement':'Undersale')}],'manual');
+    closeDialog();toast(r.dup?'That exact entry is already here.':undSaved(r,'Entry added'));render()};
+}
+function undFindDialog(){
+  const start=UI.undStart||UND_START;
+  const sug=SK.flatMap(s=>undSuggest(s,start));UI.undSugList=sug;
+  const box=openDialog(`<h3>Find from daily figures</h3><span class="sub">Tuesday to Thursday settle on their own day. Friday to Monday settle together on the Monday. Days already recorded are skipped.</span>
+    <div class="field" style="max-width:220px;margin-bottom:16px"><label for="undStart">Look from</label><input type="date" id="undStart" value="${start}"></div>
+    ${sug.length?`<div class="scrollx" style="max-height:44vh"><table class="rows pick"><thead><tr><th></th><th class="l">Terminal</th><th class="l">Date</th><th class="l">Type</th><th>Amount (RM)</th></tr></thead><tbody>${sug.map((u,i)=>`<tr><td class="ck"><input type="checkbox" data-sg="${i}" checked aria-label="${SN[u.station]}, ${dShort(u.date)}"></td><td class="l t">${SN[u.station]}</td><td class="l m">${dShort(u.date)}</td><td class="l s">${u.kind==='undersale'?'Shortfall':'Taken back'}</td><td class="a">${fmt(u.amount)}</td></tr>`).join('')}</tbody></table></div>`:`<p class="mut">Nothing new since ${dShort(start)}. The tracker already matches the daily figures.</p>`}
+    <div class="modal-actions"><button type="button" class="btn" data-close>${sug.length?'Cancel':'Close'}</button>${sug.length?'<button type="button" class="btn btn-primary" id="undSugAdd">Add ticked entries</button>':''}</div>`,true);
+  box.querySelector('#undStart').onchange=e=>{UI.undStart=e.target.value||UND_START;undFindDialog()};
+  const add=box.querySelector('#undSugAdd');
+  if(add)add.onclick=async()=>{const pick=[...document.querySelectorAll('[data-sg]')].filter(c=>c.checked).map(c=>UI.undSugList[+c.dataset.sg]);
+    if(!pick.length){toast('Tick at least one entry.');return}
+    add.disabled=true;const r=await undAdd(pick,'suggest');closeDialog();toast(undSaved(r,`${r.added} added`));render()};
 }
 function wireUnd(){
-  const q=x=>document.querySelector(x);
-  q('#undStart').onchange=e=>UI.undStart=e.target.value;
+  if(OPMODE)return;const q=x=>document.querySelector(x);
+  q('#undAddBtn').onclick=undAddDialog;q('#undSug').onclick=undFindDialog;
   q('#undFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;
     try{await loadXLSX();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const list=parseUndersalesWb(wb);
-      if(!list.length)return toast('No tracker rows found (need sheets named MERSING / TANJUNG GEMOK with Date column).',7000);
-      const r=await undAdd(list,'excel');toast(`Imported ${r.added} row(s)${r.dup?`, ${r.dup} already existed`:''}${r.cloud===true?' · saved to cloud':r.cloud===false?' · cloud save FAILED':' · this device only (login to save to cloud)'}`,7000);render()}
-    catch(err){console.error(err);toast('Could not read file: '+err.message,6000)}};
-  q('#undSug').onclick=()=>{
-    const start=q('#undStart').value||'2026-10-06';UI.undStart=start;
-    const sug=SK.flatMap(s=>undSuggest(s,start));UI.undSugList=sug;
-    const out=q('#undSugOut');
-    if(!sug.length){out.innerHTML='<p class="sub" style="margin-top:10px">Nothing new to add from '+dmy(start)+' — tracker already matches the daily data.</p>';return}
-    out.innerHTML=`<div class="tw" style="margin-top:10px;max-height:40vh"><table><thead><tr><th></th><th>Station</th><th>Date</th><th>Type</th><th>Amount</th><th>Description</th></tr></thead><tbody>${sug.map((u,i)=>`<tr><td><input type="checkbox" data-sg="${i}" checked></td><td>${STATIONS[u.station].name}</td><td>${dmy(u.date)}</td><td>${u.kind==='undersale'?'Undersale':'Recovered'}</td><td>${fmt(u.amount)}</td><td style="text-align:left">${esc(u.desc)}</td></tr>`).join('')}</tbody></table></div><div class="row" style="margin-top:8px"><button class="btn" id="undSugAdd">Add selected to tracker</button></div>`;
-    q('#undSugAdd').onclick=async()=>{const pick=[...document.querySelectorAll('[data-sg]')].filter(c=>c.checked).map(c=>UI.undSugList[+c.dataset.sg]);
-      const r=await undAdd(pick,'suggest');toast(`Added ${r.added} row(s)${r.cloud===true?' · saved to cloud':r.cloud===false?' · cloud save FAILED':' · this device only'}`,5000);render()};
-  };
-  document.querySelectorAll('[data-uadd]').forEach(b=>b.onclick=async()=>{const st=b.dataset.uadd;
-    const date=q('#ua_d_'+st).value,kind=q('#ua_k_'+st).value,amount=+q('#ua_a_'+st).value,desc=q('#ua_t_'+st).value.trim();
-    if(!date||!(amount>0))return toast('Enter a date and an amount above 0');
-    const r=await undAdd([{station:st,date,kind,amount,desc:desc||(kind==='recovery'?'Recovered from settlement':'Undersale')}],'manual');
-    toast(r.dup?'That exact entry already exists':(r.cloud===false?'Saved locally — cloud save failed':'Added'+(r.cloud?'':'')),3500);render()});
-  document.querySelectorAll('[data-udel]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this tracker row?'))return;await undDelete(b.dataset.udel);render()});
+      if(!list.length)return toast('No tracker rows found. The file needs sheets named MERSING and TANJUNG GEMOK with a Date column.',7000);
+      const r=await undAdd(list,'excel');toast(undSaved(r,`${r.added} imported${r.dup?`, ${r.dup} were already here`:''}`),7000);render()}
+    catch(err){console.error(err);toast('Could not read the file: '+err.message,6000)}};
+  document.querySelectorAll('[data-udel]').forEach(b=>b.onclick=async()=>{
+    const u=UND.find(x=>uKey(x)===b.dataset.udel);if(!u)return;
+    if(!await confirmBox({title:'Delete this entry?',text:`${SN[u.station]}, ${dShort(u.date)}, RM ${fmt(u.amount)}. What is owed is worked out again.`,ok:'Delete',danger:true}))return;
+    await undDelete(b.dataset.udel);render()});
   q('#undExport').onclick=async()=>{
     try{await loadXLSX()}catch(e){return toast(e.message,5000)}
     const wb=XLSX.utils.book_new();
@@ -996,12 +869,13 @@ function wireUnd(){
 }
 
 /* ---------- shell ---------- */
-function go(p){UI.page=p;render()}
+function go(p){UI.page=p;if(p!=='inv')UI.invBatch=null;render();window.scrollTo(0,0)}
 function render(){
   if(OPMODE){if(['data','up','set'].includes(UI.page))UI.page='dash';UI.invStation=OPST}
   ensureMonth();
-  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===UI.page));
-  if(OPMODE)document.querySelectorAll('#nav button').forEach(b=>{if(['data','up','set'].includes(b.dataset.p))b.classList.add('hide')});
+  document.querySelectorAll('#nav button').forEach(b=>{b.hidden=OPMODE&&['data','set'].includes(b.dataset.p)});
+  markTab(UI.page==='up'?'data':UI.page);
+  $('#invoiceHostWrap').hidden=true;
   const m=$('#main');
   m.innerHTML={dash:pageDash,data:pageData,up:pageUp,und:pageUnd,inv:pageInv,set:pageSet}[UI.page]();
   wireMonth();
@@ -1011,7 +885,7 @@ function render(){
 }
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.p)};
 $('#btnAuth').onclick=openAuth;
-if(OPMODE){const sm=document.querySelector('.brand small');if(sm)sm.textContent=CFG.stations[OPST].buyer}
+if(OPMODE)$('#who').textContent=CFG.stations[OPST].buyer;
 render();initSb();
 </script>
 </body>

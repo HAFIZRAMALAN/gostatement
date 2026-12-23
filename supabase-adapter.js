@@ -401,7 +401,7 @@
   async function loadManualInvoices(filters = {}) {
     let q = db
       .from("manual_invoices")
-      .select("*, terminals(code, name), operators(company, email, invoice_seq)")
+      .select("*, terminals(code, name), operators(company, email, invoice_seq, company_address)")
       .order("period_to", { ascending: false });
     if (filters.terminalId) q = q.eq("terminal_id", filters.terminalId);
     if (filters.operatorId) q = q.eq("operator_id", filters.operatorId);
@@ -588,8 +588,40 @@
     return data;
   }
 
+  // ---- KTM project (Komuter Utara daily payable; admin-only, see ktm/index.html) ----
+  async function loadKtmKomuter() {
+    let all = [], from = 0;
+    for (;;) {
+      const { data, error } = await db.from("ktm_komuter_daily").select("*").order("entry_date").range(from, from + 999);
+      if (error) throw error;
+      all = all.concat(data || []);
+      if (!data || data.length < 1000) break;
+      from += 1000;
+    }
+    return all;
+  }
+  async function saveKtmKomuter(rows) {
+    // rows: [{line, entry_date, collection, epayment_charge, revenue_share_charge, refund, source}]
+    const { error } = await db.from("ktm_komuter_daily").upsert(rows, { onConflict: "line,entry_date" });
+    if (error) throw error;
+    return rows.length;
+  }
+  // KTM settlement lines (bank-in to payee, one row per ref+line: ETS/Intercity/Others/Komuter)
+  async function loadKtmSettlement() {
+    const { data, error } = await db.from("ktm_settlement").select("*").order("ref").order("amount", { ascending: false });
+    if (error) throw error;
+    return data || [];
+  }
+  async function saveKtmSettlement(rows) {
+    // rows: [{ref, line, line_label, pay_date, payee, account_no, bank_code, amount, period_label, source}]
+    const { error } = await db.from("ktm_settlement").upsert(rows, { onConflict: "ref,line" });
+    if (error) throw error;
+    return rows.length;
+  }
+
   window.GoStatementLive = {
     loadFerryCalc, loadFerryUndersales, myFerryStation, ferryAccount,
+    loadKtmKomuter, saveKtmKomuter, loadKtmSettlement, saveKtmSettlement,
     db,
     // auth
     signIn, signOut, getSession, getMyProfile,

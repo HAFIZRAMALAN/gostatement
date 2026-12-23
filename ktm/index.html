@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KTM settlement | GoStatement</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../ui.css">
+<link rel="stylesheet" href="../module.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+/* ---------- STATEMENT (screen + print) ---------- */
+.inv{background:#fff;color:#000;width:210mm;min-height:297mm;margin:0 auto 20px;padding:14mm 14mm 14mm;font:10.5px/1.4 Arial,Helvetica,sans-serif;position:relative;box-shadow:0 1px 6px rgba(0,0,0,.18);page-break-after:always;display:flex;flex-direction:column;overflow:hidden}
+.inv *{color:#000}
+.inv .hd{display:flex;gap:12px;align-items:flex-start;padding-bottom:6px;border-bottom:2px solid #000}
+.inv .hd img{width:26mm;height:auto;flex-shrink:0}
+.inv .co{line-height:1.3}.inv .co .nm{font-size:17px;font-weight:700}.inv .co .nm small{font-size:10.5px;font-weight:400}
+.inv .ein{font-size:18px;font-weight:700;text-align:right;margin:0 0 6px;letter-spacing:.02em}
+.inv .blk{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;padding:8px 2mm;border-bottom:1px solid #000}
+.inv .kv{display:grid;grid-template-columns:auto 10px 1fr;row-gap:3px;align-content:start}
+.inv .kv span:nth-child(3n+1){white-space:nowrap;padding-right:8px}
+.inv .kv.rv span:nth-child(3n){text-align:right}
+.inv .grow{flex:1}
+.inv h3{font:700 13px/1.3 Arial,Helvetica,sans-serif;margin:12px 0 4px}
+.inv h4{font:700 11px/1.3 Arial,Helvetica,sans-serif;margin:12px 0 4px}
+.inv .note{font-size:10px;margin:3px 0}
+.inv table.st{width:100%;border-collapse:collapse;margin-top:2px}
+.inv table.st td{padding:4px 4px;border:0;border-bottom:1px solid #e3e3e3;font-size:10.5px;text-align:left;white-space:normal}
+.inv table.st td:last-child{text-align:right;width:40mm;font-variant-numeric:tabular-nums}
+.inv table.st tr.g td{font-weight:700;border-top:1px solid #000;border-bottom:1px solid #000}
+.inv .big{margin-top:6px;display:flex;justify-content:space-between;gap:16px;align-items:flex-end}
+.inv .big .w{font-weight:700;font-size:11px;max-width:120mm}
+.inv .big table{border-collapse:collapse;width:auto}
+.inv .big td{font-weight:700;padding:2px 6px;border:0;text-align:right;font-size:11px;white-space:nowrap}
+.inv .big td.b{border:1.4px solid #000;min-width:40mm;font-size:13px}
+.inv table.an{width:100%;border-collapse:collapse;margin-top:2px}
+.inv table.an th{font-weight:700;font-size:9.4px;padding:4px 5px;border:0;border-top:1px solid #000;border-bottom:1px solid #000;text-align:right;background:none;position:static;white-space:nowrap}
+.inv table.an td{font-size:9.4px;padding:2px 5px;border:0;border-bottom:1px solid #eee;text-align:right}
+.inv table.an th:first-child,.inv table.an td:first-child{text-align:left}
+.inv table.an tr.t td{font-weight:700;border-top:1px solid #000;border-bottom:1px solid #000}
+.inv .foot{margin-top:auto;padding-top:14mm;display:flex;justify-content:space-between;gap:30mm;font-size:10px}
+.inv .foot .sig{border-top:1px solid #000;padding-top:3px;width:60mm;text-align:center}
+.inv .pg{position:absolute;right:14mm;bottom:7mm;font-size:9px;color:#555!important}
+@media print{
+ @page{size:A4;margin:0}
+ html,body{background:#fff!important;margin:0!important;padding:0!important;height:auto!important}
+ .app,#modalHost,#toastHost,.noprint{display:none!important}
+ #invoiceHostWrap{display:block!important;margin:0;padding:0}
+ #invoiceHost{background:none!important;padding:0!important;border-radius:0!important;margin:0!important}
+ .inv{box-shadow:none!important;margin:0!important;width:210mm;min-height:296.5mm;overflow:hidden;page-break-after:always;break-after:page;page-break-inside:avoid}
+ #invoiceHost .inv:last-of-type{page-break-after:auto;break-after:auto}
+}
+</style>
+</head>
+<body class="ktm">
+<div class="app">
+<header id="mhead">
+  <a class="logo-lock" href="../index.html"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M36.2 12.6A17 17 0 1 0 41 24L31 24" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>GoStatement<small id="who">KTM</small></a>
+  <nav class="tabs" id="nav" aria-label="KTM">
+    <button type="button" data-p="dash">Payment</button>
+    <button type="button" data-p="komuter">Komuter daily</button>
+    <button type="button" data-p="inv">Statements</button>
+  </nav>
+  <div class="mstat"><span id="syncStat" role="status"></span></div>
+</header>
+<main id="main"></main>
+</div>
+<div id="invoiceHostWrap" hidden>
+  <div class="doc-bar noprint"><button type="button" class="btn" id="btnBack">Back</button><button type="button" class="btn btn-primary" id="btnPrint">Print or save as PDF</button><span class="count" id="invMeta"></span></div>
+  <div id="invoiceHost"></div>
+</div>
+<div id="modalHost"></div><div id="toastHost" class="toast-wrap" role="status"></div>
+
+<script src="../module.js"></script>
+<script>
+const SB_URL='https://lckfotvteyrzyasqmygh.supabase.co', SB_KEY='sb_publishable__f3XxH7pJU0ANmGE9RmvVg_Xpphi1n_';
+const LINE='KOMUTER_UTARA', LINE_NAME='Komuter Utara', PAYEE='TENANG CAPITAL BERHAD';
+const QS=new URLSearchParams(location.search);
+let DATA=load('gsk_data',{});          // entry_date -> {col, ep, rs, rf}
+let DIRTY=new Set(load('gsk_dirty',[]));
+let UI={page:({dash:'dash',komuter:'komuter',up:'up',inv:'inv'})[QS.get('page')]||'dash',mode:'range',from:null,to:null,day:null,invFrom:null,invTo:null,staged:null,session:undefined,loaded:false};
+let sb=null;
+
+/* ---------- utils ---------- */
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=()=>rej(new Error('Could not load the Excel reader. Check your internet connection.'));document.head.appendChild(s)})}
+function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){console.error(e)}}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const r2=n=>Math.round(((+n||0)+Number.EPSILON)*100)/100;
+const fmt=n=>(n||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pad=n=>String(n).padStart(2,'0');
+const dmy=iso=>{const[p,m,d]=iso.split('-');return `${d}/${m}/${p}`};
+const DOWN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const dow=iso=>new Date(iso+'T00:00:00Z').getUTCDay();
+const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+
+/* payable = collection + ePayment charge + revenue sharing charge + ticket refund (charges stored as given, usually negative) */
+function payable(r){return r2((+r.col||0)+(+r.ep||0)+(+r.rs||0)+(+r.rf||0))}
+function allDates(){return Object.keys(DATA).sort()}
+function sumRange(from,to){const z={col:0,ep:0,rs:0,rf:0,pay:0,days:0};for(const d of allDates()){if(d<from||d>to)continue;const r=DATA[d];z.col=r2(z.col+(+r.col||0));z.ep=r2(z.ep+(+r.ep||0));z.rs=r2(z.rs+(+r.rs||0));z.rf=r2(z.rf+(+r.rf||0));z.pay=r2(z.pay+payable(r));z.days++}return z}
+function charges(z){return r2((z.ep||0)+(z.rs||0)+(z.rf||0))}
+
+/* ---------- number to words (RM) ---------- */
+function words(n){
+  const o=['','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE','TEN','ELEVEN','TWELVE','THIRTEEN','FOURTEEN','FIFTEEN','SIXTEEN','SEVENTEEN','EIGHTEEN','NINETEEN'];
+  const t=['','','TWENTY','THIRTY','FORTY','FIFTY','SIXTY','SEVENTY','EIGHTY','NINETY'];
+  const h=x=>{let s='';if(x>=100){s+=o[Math.floor(x/100)]+' HUNDRED';x%=100;if(x)s+=' '}if(x>=20){s+=t[Math.floor(x/10)];if(x%10)s+=' '+o[x%10]}else if(x)s+=o[x];return s};
+  const conv=x=>{if(x===0)return'ZERO';let s='';const parts=[[1e9,'BILLION'],[1e6,'MILLION'],[1e3,'THOUSAND']];for(const[v,l]of parts){if(x>=v){s+=conv(Math.floor(x/v))+' '+l+' ';x%=v}}if(x)s+=h(x);return s.trim()};
+  const tot=Math.round(n*100);const rm=Math.floor(tot/100),sen=tot%100;
+  return 'RINGGIT MALAYSIA '+conv(rm)+(sen?' AND CENTS '+conv(sen):'')+' ONLY';
+}
+
+/* ---------- persistence ---------- */
+function persistLocal(){save('gsk_data',DATA);save('gsk_dirty',[...DIRTY])}
+function setSync(){
+  const el=$('#syncStat'),n=DIRTY.size;
+  el.innerHTML=!sb?'<i class="bad"></i>No connection. Changes stay on this device.':!UI.session?(UI.loaded?'<i class="bad"></i>Not signed in':''):n?`<i></i>${n} not saved yet`:'<i class="ok"></i>All changes saved';
+}
+async function cloudPull(){
+  if(!sb||!UI.session)return;
+  let all=[],from=0;
+  for(;;){
+    const{data,error}=await sb.from('ktm_komuter_daily').select('entry_date,collection,epayment_charge,revenue_share_charge,refund').eq('line',LINE).order('entry_date').range(from,from+999);
+    if(error){toast('Could not load the figures: '+error.message,6000);return}
+    all=all.concat(data);if(data.length<1000)break;from+=1000;
+  }
+  const remote={};for(const r of all)remote[r.entry_date]={col:+r.collection||0,ep:+r.epayment_charge||0,rs:+r.revenue_share_charge||0,rf:+r.refund||0};
+  for(const k in DATA)if(!DIRTY.has(k)&&!remote[k])delete DATA[k];
+  for(const k in remote)if(!DIRTY.has(k))DATA[k]=remote[k];
+  persistLocal();
+}
+async function cloudPush(keys){
+  if(!sb||!UI.session||!keys.length)return{ok:false,saved:0};
+  const rows=keys.filter(k=>DATA[k]).map(k=>{const r=DATA[k];return{line:LINE,entry_date:k,collection:r2(r.col),epayment_charge:r2(r.ep),revenue_share_charge:r2(r.rs),refund:r2(r.rf),source:'app'}});
+  let saved=0;
+  for(let i=0;i<rows.length;i+=400){
+    const chunk=rows.slice(i,i+400);
+    const{data,error}=await sb.from('ktm_komuter_daily').upsert(chunk,{onConflict:'line,entry_date'}).select('entry_date');
+    if(error){toast('Could not save: '+error.message,6000);return{ok:false,saved}}
+    if(!data||data.length<chunk.length){toast('Only '+(data?data.length:0)+' of '+chunk.length+' days were saved. Your account may not be allowed to edit them.',7000);return{ok:false,saved:saved+(data?data.length:0)}}
+    saved+=data.length;chunk.forEach(r=>DIRTY.delete(r.entry_date));
+  }
+  persistLocal();setSync();return{ok:true,saved};
+}
+
+/* ---------- KTM settlement lines (ETS / Intercity / Others / Komuter) — the bank-in to the payee ---------- */
+let SETTLE=load('gsk_settle',[]);   // [{ref,line,line_label,pay_date,payee,account_no,bank_code,amount,period_label}]
+const LINE_ORDER=['ETS','INTERCITY','OTHERS','KOMUTER'];
+function lineAmt(code){const r=SETTLE.find(s=>s.line===code);return r?(+r.amount||0):0}
+function settleRows(){const by={};for(const r of SETTLE)by[r.line]=r;return LINE_ORDER.filter(c=>by[c]).map(c=>by[c])}
+function settleTotal(){return r2(SETTLE.reduce((s,r)=>s+(+r.amount||0),0))}
+function settleMeta(){const r=SETTLE.find(s=>s.line==='ETS')||SETTLE[0]||{};return{ref:r.ref||'—',payee:r.payee||PAYEE,pay_date:r.pay_date||'',period:r.period_label||'',account:r.account_no||'',bank:r.bank_code||''}}
+async function cloudPullSettle(){
+  if(!sb||!UI.session)return;
+  const{data,error}=await sb.from('ktm_settlement').select('*');
+  if(error){toast('Could not load the payment: '+error.message,6000);return}
+  SETTLE=data||[];save('gsk_settle',SETTLE);
+}
+
+/* ---------- Excel import: "KOMUTER UTARA PAYMENT" export ---------- */
+function toISO(v){
+  if(v==null||v==='')return null;
+  if(v instanceof Date&&!isNaN(v))return `${v.getFullYear()}-${pad(v.getMonth()+1)}-${pad(v.getDate())}`;
+  if(typeof v==='number'){const d=new Date(Math.round((v-25569)*86400000));return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`}
+  const s=String(v).trim();
+  let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return `${m[1]}-${m[2]}-${m[3]}`;
+  m=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);if(m)return `${m[3]}-${pad(m[2])}-${pad(m[1])}`;
+  return null;
+}
+function colIdx(header){
+  const h=header.map(c=>String(c||'').toLowerCase().replace(/\s+/g,' ').trim());
+  const find=(...keys)=>h.findIndex(x=>keys.some(k=>x.includes(k)));
+  return {date:find('transaction date','date'),col:find('collection'),ep:find('epayment','e-payment','e payment'),rs:find('revenue sharing','revenue share'),rf:find('ticket refund','refund')};
+}
+function parseWorkbook(wb){
+  const out={};let scanned=0;
+  for(const name of wb.SheetNames){
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,cellDates:true,defval:null});
+    // find the header row (one that has a "Transaction Date" / "Date" column AND a "Collection" column)
+    let hr=-1,ix=null;
+    for(let i=0;i<Math.min(rows.length,8);i++){const c=colIdx(rows[i].map(x=>x));if(c.date>=0&&c.col>=0){hr=i;ix=c;break}}
+    if(hr<0)continue;
+    for(let i=hr+1;i<rows.length;i++){
+      const row=rows[i];const iso=toISO(row[ix.date]);
+      if(!iso)continue; // skip subtotal / blank rows (no date)
+      const num=j=>j>=0&&row[j]!=null&&row[j]!==''?(+String(row[j]).replace(/[, ]/g,'')||0):0;
+      out[iso]={col:num(ix.col),ep:num(ix.ep),rs:num(ix.rs),rf:num(ix.rf)};
+      scanned++;
+    }
+  }
+  return {rows:out,scanned};
+}
+
+/* ---------- render ---------- */
+const {markTab,ICONS,toast,confirmBox,dLong,dShort,dRow,dRange,money,stripHtml,barsHtml,wireBars,fitSheets}=GS;
+const head=(title,desc,actions)=>`<div id="topbar"><div><h1>${title}</h1><p class="desc">${desc}</p></div>${actions?`<div class="topbar-actions">${actions}</div>`:''}</div>`;
+const seg=(attr,label,opts,cur)=>`<div class="seg" role="group" aria-label="${label}">${opts.map(([v,t])=>`<button type="button" ${attr}="${v}" aria-pressed="${v===cur}">${t}</button>`).join('')}</div>`;
+const emptyHtml=(title,text,btn)=>`<div class="empty"><h3>${title}</h3><p>${text}</p>${btn||''}</div>`;
+const waiting=()=>sb&&UI.session!==null&&!UI.loaded;
+const noDataHtml=(title,text,btn)=>waiting()?emptyHtml('Loading figures','One moment.'):!UI.session?emptyHtml('Sign in to see the figures','Open KTM from inside GoStatement with an admin account.','<a class="btn btn-primary" href="../app.html" target="_top">Go to sign in</a>'):emptyHtml(title,text,btn);
+const importBtn=`<button type="button" class="btn" data-go="up">${ICONS.upload}Import Excel</button>`;
+
+function render(){
+  markTab(UI.page==='up'?'komuter':UI.page);
+  $('#invoiceHostWrap').hidden=true;
+  document.querySelector('.app').hidden=false;
+  const m=$('#main');
+  m.innerHTML={dash:settleHtml,komuter:dashHtml,up:upHtml,inv:invPickHtml}[UI.page]();
+  m.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+  ({dash:wireSettle,komuter:wireDash,up:wireUp,inv:wireInv}[UI.page])();
+  setSync();
+}
+function go(p){UI.page=p;render();window.scrollTo(0,0)}
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.p)};
+
+/* ===== The bank-in: every KTM line, paid to one payee ===== */
+function settleHtml(){
+  const rows=settleRows(),tot=settleTotal(),m=settleMeta();
+  if(!rows.length)return head('KTM payment',`To ${esc(PAYEE)}`)+noDataHtml('No payment loaded','The payment by line appears here once KTM has sent it.');
+  const kv=(k,v)=>v?`<div><dt>${k}</dt><dd>${v}</dd></div>`:'';
+  return head('KTM payment',`To ${esc(m.payee)}`,`<button type="button" class="btn btn-primary" id="toAdvice">Payment advice</button>`)+
+  stripHtml(rows.map(r=>({label:r.line_label||r.line,value:+r.amount||0,sign:'+'})),{label:'Total paid',value:tot})+
+  `<div class="two"><section><div class="block-head"><h2>By line</h2></div><div class="scrollx"><table class="sum"><thead><tr><th>Line</th><th>Share</th><th>Amount (RM)</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr><td>${esc(r.line_label||r.line)}${r.line==='KOMUTER'?'<span class="under"><button type="button" class="link" data-go="komuter">See each day</button></span>':''}</td><td>${tot?((+r.amount||0)/tot*100).toFixed(1):'0.0'}%</td><td class="b">${fmt(+r.amount||0)}</td></tr>`).join('')}
+    <tr class="total"><td>Total</td><td></td><td>${fmt(tot)}</td></tr></tbody></table></div>
+    <p class="foot-note mut">Only Komuter has daily figures. The other lines are the total for the period.</p></section>
+  <section><h2 class="h2">Payment details</h2><dl class="kv">${kv('Reference',esc(m.ref))}${kv('Paid on',m.pay_date?dShort(m.pay_date):'')}${kv('Period',esc(m.period))}${kv('Account',esc(m.account))}${kv('Bank code',esc(m.bank))}</dl></section></div>`;
+}
+function wireSettle(){const a=$('#toAdvice');if(a)a.onclick=showAdvice}
+
+/* ===== Komuter, day by day ===== */
+function defaultRange(){const ds=allDates();if(!ds.length)return{from:todayISO(),to:todayISO()};return{from:ds[0],to:ds[ds.length-1]}}
+const less=n=>n?money(n):'-';
+const dayTable=(list,z,flag)=>`<div class="scrollx"><table class="rows"><thead><tr><th class="l">Date</th><th>Collection (RM)</th><th>ePayment charge</th><th>Revenue share</th><th>Refund</th><th>Payable</th>${flag?'<th class="l"></th>':''}</tr></thead><tbody>
+  ${list.map(([d,r])=>`<tr><td class="l t">${dRow(d)}<span class="mut"> ${d.slice(0,4)}</span></td><td class="m" data-l="Collection">${fmt(r.col)}</td><td class="h">${less(r.ep)}</td><td class="h">${less(r.rs)}</td><td class="h">${less(r.rf)}</td><td class="a b">${money(payable(r))}</td>${flag?`<td class="l s">${flag(d)}</td>`:`<td class="s only-s">${less(charges(r))}</td>`}</tr>`).join('')}</tbody>
+  <tfoot><tr><td class="l t">Total</td><td class="m" data-l="Collection">${fmt(z.col)}</td><td class="h">${less(z.ep)}</td><td class="h">${less(z.rs)}</td><td class="h">${less(z.rf)}</td><td class="a">${money(z.pay)}</td>${flag?'<td class="h"></td>':`<td class="s only-s">${less(charges(z))}</td>`}</tr></tfoot></table></div>`;
+function dashHtml(){
+  const ds=allDates();
+  if(!ds.length)return head('Komuter daily',`${esc(LINE_NAME)}, payable to ${esc(PAYEE)}`,UI.session?importBtn:'')+noDataHtml('No daily figures yet','Import the KOMUTER UTARA PAYMENT workbook to fill them in.');
+  const dr=defaultRange();
+  if(UI.from===null)UI.from=dr.from;if(UI.to===null)UI.to=dr.to;
+  if(UI.day===null)UI.day=ds[ds.length-1];
+  const single=UI.mode==='day';
+  const from=single?UI.day:UI.from,to=single?UI.day:UI.to;
+  const z=sumRange(from,to),inRange=ds.filter(d=>d>=from&&d<=to),c=charges(z),months=[...new Set(ds.map(d=>d.slice(0,7)))].reverse();
+  const month=!single&&months.find(m=>from===m+'-01'&&to===monthEnd(m));
+  const near=single?ds.slice(Math.max(0,ds.indexOf(UI.day)-13),ds.indexOf(UI.day)+1):inRange.slice(-62);
+  const control=single
+    ?`<span class="stepper"><button type="button" class="btn btn-icon" id="dPrev" aria-label="Day before" ${UI.day===ds[0]?'disabled':''}>${ICONS.prev}</button><input type="date" class="date-input" id="dDay" aria-label="Date" value="${UI.day}" min="${ds[0]}" max="${ds[ds.length-1]}"><button type="button" class="btn btn-icon" id="dNext" aria-label="Day after" ${UI.day===ds[ds.length-1]?'disabled':''}>${ICONS.next}</button></span>`
+    :`<select id="dMonth" aria-label="Period"><option value="all" ${from===dr.from&&to===dr.to?'selected':''}>All dates</option>${months.map(m=>`<option value="${m}" ${m===month?'selected':''}>${monthName(m)}</option>`).join('')}${month||(from===dr.from&&to===dr.to)?'':'<option value="" selected>Chosen dates</option>'}</select>
+      <span class="range"><input type="date" class="date-input" id="dFrom" aria-label="From" value="${UI.from}"><span class="mut">to</span><input type="date" class="date-input" id="dTo" aria-label="To" value="${UI.to}"></span>`;
+  return head('Komuter daily',`${esc(LINE_NAME)}, ${single?dLong(from):dRange(from,to)}`,`${importBtn}<button type="button" class="btn btn-primary" id="toInv" ${inRange.length?'':'disabled'}>Payable statement</button>`)+
+  `<div class="filters">${seg('data-mode','Period',[['range','Period'],['day','One day']],single?'day':'range')}${control}</div>
+  ${stripHtml([{label:'Collection',value:z.col},{label:'Charges and refunds',value:c,sign:c>0?'+':'−'}],{label:'Payable',value:z.pay})}
+  ${near.length?`<section class="block"><div class="block-head"><h2>Payable by day</h2></div>${barsHtml(near.map(d=>({day:d,value:payable(DATA[d])})),{label:'Payable by day',selected:single?from:null})}</section>`:''}
+  <section class="block"><div class="block-head"><h2>${single?'This day':'Each day'}</h2></div>${inRange.length?dayTable(inRange.map(d=>[d,DATA[d]]),z):emptyHtml('No figures on these dates','Choose other dates.')}</section>`;
+}
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const monthName=ym=>`${MONTHS[+ym.slice(5)-1]} ${ym.slice(0,4)}`;
+const monthEnd=ym=>`${ym}-${pad(new Date(Date.UTC(+ym.slice(0,4),+ym.slice(5),0)).getUTCDate())}`;
+function wireDash(){
+  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{UI.mode=b.dataset.mode;render()});
+  const ds=allDates(),dd=$('#dDay');
+  // a date with no figures goes to the nearest earlier day that has some
+  if(dd)dd.onchange=()=>{UI.day=ds.filter(d=>d<=dd.value).pop()||ds[0];render()};
+  const step=n=>()=>{const i=ds.indexOf(UI.day)+n;if(ds[i]){UI.day=ds[i];render()}};
+  const dp=$('#dPrev'),dn=$('#dNext');if(dp)dp.onclick=step(-1);if(dn)dn.onclick=step(1);
+  const mo=$('#dMonth');if(mo)mo.onchange=()=>{if(mo.value==='all'){const r=defaultRange();UI.from=r.from;UI.to=r.to}else{UI.from=mo.value+'-01';UI.to=monthEnd(mo.value)}render()};
+  const df=$('#dFrom'),dt=$('#dTo');
+  if(df)df.onchange=()=>{if(df.value){UI.from=df.value;render()}};
+  if(dt)dt.onchange=()=>{if(dt.value){UI.to=dt.value;render()}};
+  wireBars(d=>{UI.mode='day';UI.day=d;render()});
+  const ti=$('#toInv');if(ti)ti.onclick=()=>{const single=UI.mode==='day';showStatement(single?UI.day:UI.from,single?UI.day:UI.to)};
+}
+
+/* ===== Import ===== */
+function upHtml(){
+  return head('Import Excel','The KOMUTER UTARA PAYMENT workbook. Every sheet is read, and days already here are updated.','<button type="button" class="btn" data-go="komuter">Back to Komuter daily</button>')+
+  `<div id="prev"></div><label class="dropzone" id="drop">${ICONS.upload}<b>Drop the Excel file here, or choose it</b><span class="mut">Reads collection, ePayment charge, revenue share and refund for each day. You check the totals before anything is saved.</span><input type="file" id="fileIn" accept=".xlsx,.xls" class="sr"></label>`;
+}
+function wireUp(){
+  const drop=$('#drop'),inp=$('#fileIn');
+  drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+  drop.ondragleave=()=>drop.classList.remove('over');
+  drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');if(e.dataTransfer.files[0])doFile(e.dataTransfer.files[0])};
+  inp.onchange=()=>{if(inp.files[0])doFile(inp.files[0])};
+}
+async function doFile(f){
+  try{await loadXLSX()}catch(e){return toast(e.message,5000)}
+  let wb;try{wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true})}catch(e){return toast('Could not read the file.',5000)}
+  const{rows}=parseWorkbook(wb);
+  const keys=Object.keys(rows).sort();
+  if(!keys.length)return toast('No daily figures found. The file needs Transaction Date and Collection columns.',6000);
+  UI.staged=rows;
+  const z={col:0,ep:0,rs:0,rf:0,pay:0};for(const k of keys){const r=rows[k];z.col=r2(z.col+r.col);z.ep=r2(z.ep+r.ep);z.rs=r2(z.rs+r.rs);z.rf=r2(z.rf+r.rf);z.pay=r2(z.pay+payable(r))}
+  const existing=keys.filter(k=>DATA[k]).length;
+  $('#drop').hidden=true;
+  $('#prev').innerHTML=`<div class="block-head"><div><h2>Check before saving</h2><p>${esc(f.name)}, ${dRange(keys[0],keys[keys.length-1])}</p></div></div>
+    <dl class="figures"><div><dt>New days</dt><dd>${keys.length-existing}</dd></div><div><dt>Already here, updated</dt><dd>${existing}</dd></div><div><dt>Payable</dt><dd>RM ${money(z.pay)}</dd></div></dl>
+    ${UI.session?'':'<p class="note bad" style="margin-bottom:18px"><b>You are not signed in.</b> The figures stay on this device only.</p>'}
+    <div class="day-acts" style="margin:0 0 24px"><button type="button" class="btn btn-primary" id="saveStaged">Save ${keys.length} ${keys.length>1?'days':'day'}</button><button type="button" class="btn" id="cancelStaged">Cancel</button></div>
+    ${dayTable(keys.map(k=>[k,rows[k]]),z,d=>DATA[d]?'<span class="pill pill-warn">Update</span>':'<span class="pill pill-good">New</span>')}`;
+  $('#cancelStaged').onclick=()=>{UI.staged=null;render()};
+  $('#saveStaged').onclick=async()=>{
+    const b=$('#saveStaged');b.disabled=true;b.textContent='Saving…';
+    const ks=Object.keys(UI.staged).sort();for(const k of ks){DATA[k]=UI.staged[k];DIRTY.add(k)}persistLocal();
+    if(sb&&UI.session){const r=await cloudPush(ks);toast(r.ok?`${r.saved} ${r.saved>1?'days':'day'} saved.`:'Kept on this device, but not everything was saved. Try again later.',4500)}
+    else toast('Kept on this device only. Open KTM inside GoStatement to save it for everyone.',6000);
+    UI.staged=null;UI.mode='range';UI.from=ks[0];UI.to=ks[ks.length-1];go('komuter');
+  };
+}
+
+/* ===== Statements ===== */
+function invPickHtml(){
+  const rows=settleRows(),m=settleMeta(),ds=allDates();
+  if(!rows.length&&!ds.length)return head('Statements',`Payable to ${esc(PAYEE)}`)+noDataHtml('Nothing to print yet','Statements are made from the payment and the daily figures.');
+  if(ds.length){if(!UI.invFrom)UI.invFrom=ds[0];if(!UI.invTo)UI.invTo=ds[ds.length-1]}
+  const z=ds.length?sumRange(UI.invFrom,UI.invTo):null;
+  return head('Statements',`Payable to ${esc(PAYEE)}`)+
+  `<section class="box" style="max-width:860px"><div class="block-head"><div><h2>Payment advice</h2><p>${rows.length?`All ${rows.length} lines on one page, reference ${esc(m.ref)}`:'No payment loaded yet'}</p></div>${rows.length?`<b class="h2">RM ${fmt(settleTotal())}</b>`:''}</div>
+    <div class="day-acts" style="margin-top:4px"><button type="button" class="btn btn-primary" id="genAdvice" ${rows.length?'':'disabled'}>Open payment advice</button></div></section>
+  <section class="box" style="max-width:860px;margin-top:18px"><div class="block-head"><div><h2>Komuter payable statement</h2><p>${ds.length?`${z.days} ${z.days===1?'day':'days'}, with the daily breakdown`:'No daily figures yet'}</p></div>${z?`<b class="h2">RM ${money(z.pay)}</b>`:''}</div>
+    ${ds.length?`<div class="filters" style="margin-bottom:0"><span class="range"><input type="date" class="date-input" id="iFrom" aria-label="From" value="${UI.invFrom}" min="${ds[0]}" max="${ds[ds.length-1]}"><span class="mut">to</span><input type="date" class="date-input" id="iTo" aria-label="To" value="${UI.invTo}" min="${ds[0]}" max="${ds[ds.length-1]}"></span><button type="button" class="btn btn-primary" id="genInv" ${z.days?'':'disabled'}>Open statement</button></div>`:importBtn}</section>`;
+}
+function wireInv(){
+  const a=$('#genAdvice');if(a)a.onclick=showAdvice;
+  const f=$('#iFrom'),t=$('#iTo');
+  if(f)f.onchange=()=>{if(f.value){UI.invFrom=f.value;render()}};
+  if(t)t.onchange=()=>{if(t.value){UI.invTo=t.value;render()}};
+  const g=$('#genInv');if(g)g.onclick=()=>showStatement(UI.invFrom,UI.invTo);
+}
+function showDoc(html,meta){
+  $('#invoiceHost').innerHTML=html;$('#invMeta').textContent=meta;
+  document.querySelector('.app').hidden=true;$('#invoiceHostWrap').hidden=false;fitSheets();window.scrollTo(0,0);
+  $('#btnPrint').onclick=()=>window.print();
+  $('#btnBack').onclick=()=>render();$('#btnBack').focus();
+}
+/* Payment advice — one settlement document covering all KTM lines (the bank-in) */
+function showAdvice(){
+  const rows=settleRows(),tot=settleTotal(),m=settleMeta();
+  if(!rows.length)return toast('No payment loaded yet.');
+  const n=new Date(),dt=`${dmy(todayISO())} ${pad(n.getHours())}:${pad(n.getMinutes())}`;
+  const no=`KTM-ADV-${esc(m.ref)}`;
+  const html=`<section class="inv">
+   <div class="hd"><img src="../nss-logo.png" alt="NSS IT Solution" onerror="this.style.display='none'"><div class="co" style="flex:1"><div class="nm">NSS IT SOLUTION SDN BHD <small>(964550-P)</small></div><div>UNIT 11-G-01, CORPORATE PARK, STAR CENTRAL, LINGKARAN CYBER POINT TIMUR, CYBER 12, 63000 CYBERJAYA, SELANGOR.</div><div>TIN No : C22697483090 &nbsp; Reg. No : 201101036416</div></div><div class="ein">PAYMENT<br>ADVICE</div></div>
+   <div class="blk"><div class="kv">${[['Pay To',`<b>${esc(m.payee)}</b>`],['Bank A/C',esc(m.account||'—')],['Bank Code',esc(m.bank||'—')]].map(([k,v])=>`<span>${k}</span><span>:</span><span>${v}</span>`).join('')}</div>
+    <div class="kv rv">${[['Advice No.',esc(no)],['Payment Ref',esc(m.ref)],['Pay Date',m.pay_date?dmy(m.pay_date):'—'],['Period',esc(m.period||'—')],['Currency','MYR']].map(([k,v])=>`<span>${k}</span><span>:</span><span>${v}</span>`).join('')}</div></div>
+   <h3>SETTLEMENT BY LINE</h3>
+   <table class="st">
+     ${rows.map(r=>`<tr><td>${esc(r.line_label||r.line)} <span style="color:#777">(${esc(r.line)})</span></td><td>${fmt(+r.amount||0)}</td></tr>`).join('')}
+     <tr class="g"><td>TOTAL PAYMENT TO ${esc(m.payee)}</td><td>${fmt(tot)}</td></tr>
+   </table>
+   <div class="big"><div class="w">${esc(words(tot))}</div><table><tr><td>TOTAL (RM)</td><td class="b">${fmt(tot)}</td></tr></table></div>
+   <div class="note" style="margin-top:10px"><b>Payment advice.</b> Settlement of KTM ticket revenue payable to ${esc(m.payee)} for ${esc(m.period||'the period')}, remitted as reference ${esc(m.ref)}. Komuter line is detailed in a separate daily statement.</div>
+   <div class="foot"><div class="sig">Prepared by (NSS IT Solution)</div><div class="sig">Received / Confirmed (${esc(m.payee)})</div></div>
+   <div class="pg">${esc(no)}</div>
+  </section>`;
+  showDoc(html,`${esc(m.ref)}, RM ${fmt(tot)}, ${rows.length} lines`);
+}
+function stmtNo(from,to){const c=s=>s.replace(/-/g,'');return `KTM-KU-${c(from)}${from===to?'':'-'+c(to)}`}
+function showStatement(from,to){
+  const ds=allDates().filter(d=>d>=from&&d<=to);
+  if(!ds.length)return toast('No figures on these dates.');
+  const z=sumRange(from,to);
+  const n=new Date(),dt=`${dmy(todayISO())} ${pad(n.getHours())}:${pad(n.getMinutes())}`;
+  const no=stmtNo(from,to);
+  const label=from===to?dmy(from):`${dmy(from)} – ${dmy(to)}`;
+  const html=`<section class="inv">
+   <div class="hd"><img src="../nss-logo.png" alt="NSS IT Solution" onerror="this.style.display='none'"><div class="co" style="flex:1"><div class="nm">NSS IT SOLUTION SDN BHD <small>(964550-P)</small></div><div>UNIT 11-G-01, CORPORATE PARK, STAR CENTRAL, LINGKARAN CYBER POINT TIMUR, CYBER 12, 63000 CYBERJAYA, SELANGOR.</div><div>TIN No : C22697483090 &nbsp; Reg. No : 201101036416</div></div><div class="ein">PAYABLE<br>STATEMENT</div></div>
+   <div class="blk"><div class="kv">${[['Payable To',`<b>${esc(PAYEE)}</b>`],['Rail Line',esc(LINE_NAME)],['Settlement Period',esc(label)]].map(([k,v])=>`<span>${k}</span><span>:</span><span>${v}</span>`).join('')}</div>
+    <div class="kv rv">${[['Statement No.',esc(no)],['Date',dt],['Days',String(z.days)],['Currency','MYR']].map(([k,v])=>`<span>${k}</span><span>:</span><span>${v}</span>`).join('')}</div></div>
+   <h3>SETTLEMENT SUMMARY</h3>
+   <table class="st">
+     <tr><td>Total ticket collection</td><td>${fmt(z.col)}</td></tr>
+     <tr><td>Less: ePayment charge</td><td>(${fmt(Math.abs(z.ep))})</td></tr>
+     ${z.rs?`<tr><td>Less: Revenue sharing charge</td><td>(${fmt(Math.abs(z.rs))})</td></tr>`:''}
+     ${z.rf?`<tr><td>Less: Ticket refund</td><td>(${fmt(Math.abs(z.rf))})</td></tr>`:''}
+     <tr class="g"><td>TOTAL PAYABLE TO ${esc(PAYEE)}</td><td>${fmt(z.pay)}</td></tr>
+   </table>
+   <div class="big"><div class="w">${esc(words(z.pay))}</div><table><tr><td>TOTAL PAYABLE (RM)</td><td class="b">${fmt(z.pay)}</td></tr></table></div>
+   <div class="note" style="margin-top:10px"><b>Payable to:</b> ${esc(PAYEE)}. Charges are deducted from the daily ticket collection. Daily breakdown below.</div>
+   <h4>DAILY BREAKDOWN</h4>
+   <table class="an"><thead><tr><th>Date</th><th>Day</th><th>Collection</th><th>ePayment Charge</th><th>Rev. Sharing</th><th>Refund</th><th>Total Payable</th></tr></thead><tbody>
+   ${ds.map(d=>{const r=DATA[d];return `<tr><td>${dmy(d)}</td><td>${DOWN[dow(d)]}</td><td>${fmt(r.col)}</td><td>${fmt(r.ep)}</td><td>${fmt(r.rs)}</td><td>${fmt(r.rf)}</td><td>${fmt(payable(r))}</td></tr>`}).join('')}
+   <tr class="t"><td>TOTAL</td><td></td><td>${fmt(z.col)}</td><td>${fmt(z.ep)}</td><td>${fmt(z.rs)}</td><td>${fmt(z.rf)}</td><td>${fmt(z.pay)}</td></tr></tbody></table>
+   <div class="foot"><div class="sig">Prepared by (NSS IT Solution)</div><div class="sig">Received / Confirmed (${esc(PAYEE)})</div></div>
+   <div class="pg">${esc(no)}</div>
+  </section>`;
+  showDoc(html,`${dRange(from,to)}, RM ${fmt(z.pay)} payable`);
+}
+
+/* ---------- supabase connect ---------- */
+(function connect(){
+  try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){sb=null;console.error(e)}
+  if(!sb)UI.loaded=true;
+  render();
+  if(!sb)return;
+  sb.auth.getSession().then(async({data})=>{UI.session=data.session;if(UI.session){await cloudPull();await cloudPullSettle()}UI.loaded=true;render()});
+  sb.auth.onAuthStateChange(async(ev,s)=>{if(ev==='INITIAL_SESSION'||ev==='TOKEN_REFRESHED')return;UI.session=s;if(s){await cloudPull();await cloudPullSettle()}UI.loaded=true;render()});
+})();
+
+/* ---------- self-check (payable maths + parser) — ?selftest=1 ---------- */
+if(QS.get('selftest')==='1'){
+  const r={col:1000,ep:-10.5,rs:0,rf:0};
+  console.assert(payable(r)===989.5,'payable basic',payable(r));
+  const z=(()=>{const bak=JSON.parse(JSON.stringify(DATA));
+    DATA={'2026-11-16':{col:2000,ep:-20.25,rs:0,rf:0},'2026-11-30':{col:1000,ep:-10.5,rs:0,rf:0}};
+    const s=sumRange('2026-11-01','2026-11-30');DATA=bak;return s})();
+  console.assert(z.pay===2969.25&&r2(z.col)===3000&&r2(z.ep)===-30.75,'sumRange',JSON.stringify(z));
+  const sbak=SETTLE;SETTLE=[{line:'ETS',amount:1000.1},{line:'INTERCITY',amount:200.2},{line:'OTHERS',amount:300.3},{line:'KOMUTER',amount:400.4}];
+  console.assert(settleTotal()===1901,'settleTotal',settleTotal());
+  console.assert(settleRows().map(r=>r.line).join()==='ETS,INTERCITY,OTHERS,KOMUTER','settleRows order',settleRows().map(r=>r.line));
+  SETTLE=sbak;
+  console.log('KTM self-check done');
+}
+</script>
+</body>
+</html>
