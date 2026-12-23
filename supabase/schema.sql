@@ -111,10 +111,10 @@ create table public.settlement_entries (
   adjustments jsonb not null default '[]'::jsonb,
   note text,
   status public.entry_status not null default 'draft',
-  created_by uuid references auth.users(id),
-  updated_by uuid references auth.users(id),
+  created_by uuid references auth.users(id) on delete set null,
+  updated_by uuid references auth.users(id) on delete set null,
   email_sent_at timestamptz,
-  email_sent_by uuid references auth.users(id),
+  email_sent_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (terminal_id, operator_id, entry_date)
@@ -142,8 +142,8 @@ create table public.manual_invoices (
   bill_to_name text,
   bill_to_address text,
   status public.manual_invoice_status not null default 'draft',
-  created_by uuid references auth.users(id),
-  updated_by uuid references auth.users(id),
+  created_by uuid references auth.users(id) on delete set null,
+  updated_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (terminal_id, operator_id, period_from, period_to)
@@ -177,8 +177,8 @@ create table public.statements (
   amount numeric not null default 0,
   description text,
   status public.statement_status not null default 'draft',
-  created_by uuid references auth.users(id),
-  updated_by uuid references auth.users(id),
+  created_by uuid references auth.users(id) on delete set null,
+  updated_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -198,13 +198,13 @@ create table public.email_templates (
   signature_company text not null default 'NSS IT Solution Sdn Bhd',
   signature_image_url text not null default 'https://gostatementnssitsolution.github.io/gostatement/gohub-signature.png',
   disclaimer_text text not null default 'This email and its contents are confidential and intended solely for the recipient. If received in error, please notify the sender and delete it immediately. Any unauthorised use, disclosure, or distribution is prohibited. Views expressed may not represent those of GO HUB CAPITAL BERHAD or its group of companies.',
-  updated_by uuid references auth.users(id),
+  updated_by uuid references auth.users(id) on delete set null,
   updated_at timestamptz not null default now()
 );
 
 create table public.audit_logs (
   id bigint generated always as identity primary key,
-  user_id uuid references auth.users(id),
+  user_id uuid,
   action text not null,
   table_name text not null,
   record_id uuid,

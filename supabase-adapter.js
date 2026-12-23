@@ -51,9 +51,8 @@
     return data.session;
   }
 
-  // Sends a password-reset email. redirectTo should point at a page in this
-  // app that calls completePasswordReset() once the user lands with a recovery
-  // token in the URL (Supabase appends #access_token=...&type=recovery).
+  // Sends a password-reset email. The "Reset password" email template in the
+  // Supabase dashboard must link to app.html?reset={{ .TokenHash }}.
   async function requestPasswordReset(email, redirectTo) {
     const { error } = await db.auth.resetPasswordForEmail(email, {
       redirectTo: redirectTo || window.location.origin + window.location.pathname
@@ -61,7 +60,13 @@
     if (error) throw error;
   }
 
-  // Call after the user follows the reset-password link and enters a new password.
+  // Signs the person in with the one-time token from the reset email.
+  async function verifyResetToken(tokenHash) {
+    const { error } = await db.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" });
+    if (error) throw error;
+  }
+
+  // Sets a new password for whoever is signed in.
   async function completePasswordReset(newPassword) {
     const { data, error } = await db.auth.updateUser({ password: newPassword });
     if (error) throw error;
@@ -173,9 +178,9 @@
   // device, unlike the old local-only temp password) via a service-role
   // edge function, and links it to the operator's directory record.
   // Returns { login_email, password } to show the admin once.
-  async function provisionOperatorLogin({ operatorId, company, terminalCode, email }) {
+  async function provisionOperatorLogin({ operatorId, company, terminalCode, email, password }) {
     const { data, error } = await db.functions.invoke("create-operator-account", {
-      body: { operator_id: operatorId, company, terminal_code: terminalCode, email },
+      body: { operator_id: operatorId, company, terminal_code: terminalCode, email, password },
     });
     if (error) {
       // Edge functions return non-2xx as a FunctionsHttpError — try to read the real message.
@@ -203,9 +208,9 @@
   // make all the current admin's data look like it had vanished (they'd
   // been signed out from under themselves). The edge function also enforces
   // that only a super-admin can create/delete/re-scope other admins.
-  async function inviteAdmin(email, fullName, permissions) {
+  async function inviteAdmin(email, fullName, permissions, password) {
     const { data, error } = await db.functions.invoke("manage-admin", {
-      body: { action: "create", email, full_name: fullName, permissions: permissions || [] },
+      body: { action: "create", email, full_name: fullName, permissions: permissions || [], password },
     });
     if (error) { let msg = error.message; try { const b = await error.context.json(); if (b?.error) msg = b.error; } catch (_) {} throw new Error(msg); }
     if (data?.error) throw new Error(data.error);
@@ -236,10 +241,17 @@
   }
 
   async function setAdminActive(profileId, active) {
-    const { data, error } = await db
-      .from("profiles").update({ active }).eq("id", profileId).select().single();
-    if (error) throw error;
+    const { data, error } = await db.functions.invoke("manage-admin", { body: { action: "set_active", profile_id: profileId, active } });
+    if (error) { let msg = error.message; try { const b = await error.context.json(); if (b?.error) msg = b.error; } catch (_) {} throw new Error(msg); }
+    if (data?.error) throw new Error(data.error);
     return data;
+  }
+
+  async function setAdminPassword(profileId, password) {
+    const { data, error } = await db.functions.invoke("manage-admin", { body: { action: "set_password", profile_id: profileId, password } });
+    if (error) { let msg = error.message; try { const b = await error.context.json(); if (b?.error) msg = b.error; } catch (_) {} throw new Error(msg); }
+    if (data?.error) throw new Error(data.error);
+    return data; // { ok, email, password }
   }
 
   /* ---------------- Settlement entries ---------------- */
@@ -625,12 +637,12 @@
     db,
     // auth
     signIn, signOut, getSession, getMyProfile,
-    requestPasswordReset, completePasswordReset,
+    requestPasswordReset, verifyResetToken, completePasswordReset,
     // reference data
     loadTerminals, loadOperators, loadMyOperators, createOperator, updateOperator, provisionOperatorLogin,
     generateClaimCode, lookupClaim, claimAccount,
     // admins
-    listAdmins, listAdminsWithEmail, inviteAdmin, setAdminActive, deleteAdmin, updateAdminPermissions,
+    listAdmins, listAdminsWithEmail, inviteAdmin, setAdminActive, setAdminPassword, deleteAdmin, updateAdminPermissions,
     // entries
     loadEntries, getEntry, saveEntry, setEntryStatus, bulkSetStatus, deleteEntry,
     loadEntriesForRange, sendSettlementEmails, loadEmailTemplate, saveEmailTemplate,
