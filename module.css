@@ -1,17 +1,17 @@
 /* Pieces only the Ferry and KTM pages need. Everything else comes from ui.css. */
-body.ferry{--bus:var(--ferry);--strip-sub:#d6f2f0;--strip-op:#a8dcd8;--strip-line:#3f9a95}
-body.ktm{--bus:var(--rail);--strip-sub:#ffe6e3;--strip-op:#ffc6c0;--strip-line:#d9675e}
+body.ferry{--bus:var(--ferry)}
+body.ktm{--bus:var(--rail)}
 
 /* ---------- Header: tabs on the left, saved state on the right ---------- */
-#mhead{display:flex;align-items:stretch;gap:0 24px;flex-wrap:wrap;padding:0 36px;border-bottom:1px solid var(--border);max-width:100%}
+#mhead{display:flex;align-items:stretch;gap:0 24px;flex-wrap:wrap;padding:20px 40px 0;max-width:1760px}
 #mhead .logo-lock{flex:1 1 auto;min-height:62px}
 #mhead .logo-lock small{font:500 14px/1.2 var(--font-body);letter-spacing:0;color:var(--ink-soft);padding-left:12px;border-left:1px solid var(--border-strong)}
-.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-left:-14px;min-width:0}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0;padding:5px;background:var(--surface);border:1px solid var(--border);border-radius:16px}
 .tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:none;min-height:54px;padding:3px 14px 0;border:0;border-bottom:3px solid transparent;background:none;font-weight:600;font-size:14.5px;color:var(--ink-soft);white-space:nowrap}
-.tabs button:hover{color:var(--ink)}
+.tabs button{flex:none;min-height:42px;padding:0 16px;border:0;border-radius:11px;background:none;font-weight:500;font-size:15px;color:var(--ink-soft);white-space:nowrap}
+.tabs button:hover{color:var(--ink);background:var(--surface-2)}
 .tabs button:focus-visible{outline-offset:-4px}
-.tabs button[aria-current=page]{color:var(--ink);border-bottom-color:var(--bus)}
+.tabs button[aria-current=page]{background:var(--lime);color:var(--lime-ink);font-weight:600}
 .mstat{display:flex;align-items:center;gap:14px;margin-left:auto;min-height:54px;font-size:14px;color:var(--ink-soft)}
 .mstat #syncStat{display:inline-flex;align-items:center;gap:8px}
 .mstat #syncStat:empty{display:none}
@@ -20,14 +20,23 @@ body.ktm{--bus:var(--rail);--strip-sub:#ffe6e3;--strip-op:#ffc6c0;--strip-line:#
 .mstat i.bad{background:var(--bad)}
 body:not(.embed) #mhead .tabs{order:3;flex:1 0 100%}
 body.embed #mhead .logo-lock{display:none}
+/* Inside the portal the tabs are the second row of the dark bar above them. */
+body.embed #mhead{--ink:var(--side-ink);--ink-soft:var(--side-soft);--surface-2:var(--side-2);--good:#5fd39a;color:var(--side-ink);background:var(--side);max-width:none;padding:0 max(40px,calc((100% - 1480px)/2))}
+body.embed #mhead::before{content:"";flex:0 0 100%;height:1px;background:var(--side-line)}
+body.embed .tabs{position:relative;padding:8px 0;margin-left:-12px;border:0;border-radius:0;background:none;gap:0}
+body.embed .tabs button{display:flex;align-items:center;gap:9px;min-height:36px;padding:0 12px;border-radius:12px;margin-right:clamp(6px,1.6vw,30px);position:relative}
+body.embed .tabs button::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid var(--stop)}
+body.embed .tabs button:not(:last-child)::after{content:"";position:absolute;left:100%;top:50%;width:clamp(6px,1.6vw,30px);height:2px;margin-top:-1px;background:var(--stop);opacity:.55}
+body.embed .tabs button[aria-current=page]::before{background:var(--lime-ink);border-color:var(--lime-ink)}
+body.embed.ferry{--stop:#3cc4ba}
+body.embed.ktm{--stop:#ff8078}
+body.embed .mstat{min-height:52px}
 
 /* ---------- Choice between two to four views ---------- */
-.seg{display:inline-flex;border:1px solid var(--border-strong);border-radius:var(--radius-s);background:var(--field);padding:3px;gap:2px}
-.seg button{min-height:34px;padding:0 14px;border:0;border-radius:6px;background:none;font-weight:600;font-size:14px;color:var(--ink-soft);white-space:nowrap}
-.seg button:hover{color:var(--ink)}
-.seg button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}
 .stepper{display:inline-grid;grid-template-columns:42px minmax(0,auto) 42px;gap:6px}
 .stepper .btn-icon{width:auto}
+.svc tr.on td{background:var(--surface-2)}
+.svc tr.on td:first-child{box-shadow:inset 3px 0 var(--lime-line)}
 
 /* ---------- Bars, one per day ---------- */
 .bars{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;position:relative}
@@ -44,11 +53,11 @@ body.embed #mhead .logo-lock{display:none}
 .bars{padding-bottom:28px}
 
 /* ---------- Tables ---------- */
-table.sum td:first-child,table.sum th:first-child{text-align:left;padding-left:0}
+table.sum td:first-child,table.sum th:first-child{text-align:left}
 table.sum tr.sub-total td{font-weight:600}
 table.sum tr.total td{font-weight:700;border-bottom:0;border-top:1px solid var(--border-strong)}
 table.keyin td{padding:5px 6px}
-table.keyin td:first-child,table.keyin th:first-child{padding-left:0}
+table.keyin td:first-child,table.keyin th:first-child{padding-left:12px}
 table.keyin input{width:100%;min-width:92px;height:38px;padding:0 10px;text-align:right;border:1px solid var(--border-strong);border-radius:var(--radius-s);background:var(--field);font-variant-numeric:tabular-nums}
 table.keyin tr.we .t{color:var(--ink-soft)}
 .pill+.pill{margin-left:6px}
@@ -56,7 +65,7 @@ table.keyin tr.we .t{color:var(--ink-soft)}
 .setform.r5{grid-template-columns:repeat(3,minmax(0,1fr))}
 .setform input{width:100%}
 .setform .field{justify-content:flex-end}
-.dropzone{display:flex;flex-direction:column;align-items:center;gap:6px;padding:44px 20px;border:2px dashed var(--border-strong);border-radius:var(--radius);text-align:center;cursor:pointer;max-width:860px}
+.dropzone{display:flex;flex-direction:column;align-items:center;gap:6px;padding:56px 20px;border:2px dashed var(--border-strong);border-radius:var(--radius);background:var(--surface);text-align:center;cursor:pointer;max-width:860px}
 .dropzone .ic{width:28px;height:28px;color:var(--ink-soft);margin-bottom:4px}
 .dropzone b{font-size:16px}
 .dropzone:hover,.dropzone.over,.dropzone:focus-within{border-color:var(--accent);background:var(--accent-soft)}
@@ -64,7 +73,7 @@ table.keyin tr.we .t{color:var(--ink-soft)}
 /* ---------- Printed documents ----------
    The sheets keep their own fixed look (see .inv in each page).
    These lines stop the shared styles from reaching into them. */
-.doc-bar{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 36px;background:var(--bg);border-bottom:1px solid var(--border)}
+.doc-bar{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 40px;background:var(--bg);border-bottom:1px solid var(--border)}
 .doc-bar .count{margin-left:auto}
 #invoiceHost{background:var(--surface-2);padding:24px;overflow-x:auto}
 #main .doc-bar{padding-left:0;padding-right:0;border-bottom:0}
@@ -74,14 +83,13 @@ table.keyin tr.we .t{color:var(--ink-soft)}
 .inv table{font-size:inherit;font-variant-numeric:tabular-nums}
 .inv td,.inv th{height:auto;vertical-align:middle}
 .inv th{letter-spacing:.03em;text-transform:uppercase}
-.inv .note{border:0;padding:0;max-width:none}
+.inv .note{background:none;border-radius:0;padding:0;max-width:none}
 @media screen{.inv{zoom:var(--sheet-zoom,1)}}
 
 @media (max-width:1220px){#mhead,.doc-bar{padding-left:26px;padding-right:26px}}
 @media (max-width:900px){
   #mhead,.doc-bar{padding-left:16px;padding-right:16px}
-  .tabs button{min-height:50px;padding:3px 12px 0;font-size:15px}
-  .tabs{margin-left:-12px}
+  .tabs button{min-height:46px;padding:0 13px}
   .seg button{min-height:40px}
   .mstat{min-height:0}
   body.embed .mstat{flex:1 0 100%;padding:8px 0}
@@ -107,7 +115,8 @@ table.keyin tr.we .t{color:var(--ink-soft)}
   .setform,.setform.r5{grid-template-columns:1fr 1fr;gap:14px 12px}
   .setform .wide-s{grid-column:1/3}
   table.sum{font-size:13.5px}
-  table.sum td,table.sum th{padding-left:6px;padding-right:0}
+  table.sum td,table.sum th,table.sum td:first-child,table.sum th:first-child{padding-left:0;padding-right:0}
+  table.sum :is(td,th)+:is(td,th){padding-left:8px}
   table.sum td:first-child{white-space:normal}
   #invoiceHost{padding:16px}
   .doc-bar .count{margin-left:0;flex-basis:100%}

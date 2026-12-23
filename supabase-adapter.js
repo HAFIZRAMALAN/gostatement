@@ -618,11 +618,17 @@
     if (error) throw error;
     return rows.length;
   }
-  // KTM settlement lines (bank-in to payee, one row per ref+line: ETS/Intercity/Others/Komuter)
+  // KTM payments (one row per sales day and service: ETS, Intercity, Others, Komuter, Komuter Utara)
   async function loadKtmSettlement() {
-    const { data, error } = await db.from("ktm_settlement").select("*").order("ref").order("amount", { ascending: false });
-    if (error) throw error;
-    return data || [];
+    let all = [], from = 0;
+    for (;;) {
+      const { data, error } = await db.from("ktm_settlement").select("*").order("ref").order("line").range(from, from + 999);
+      if (error) throw error;
+      all = all.concat(data || []);
+      if (!data || data.length < 1000) break;
+      from += 1000;
+    }
+    return all;
   }
   async function saveKtmSettlement(rows) {
     // rows: [{ref, line, line_label, pay_date, payee, account_no, bank_code, amount, period_label, source}]
