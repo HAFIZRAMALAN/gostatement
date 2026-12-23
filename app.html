@@ -1294,6 +1294,12 @@ async function handleLogin(e){
       await GoStatementLive.signIn(idVal, pw);
       await cloudLoadDirectory();
       const profile = await GoStatementLive.getMyProfile();
+      if(profile && profile.active === false){
+        await GoStatementLive.signOut();
+        errBox.textContent = 'This login has been deactivated. Ask a full-access admin to activate it.';
+        errBox.style.display = 'block';
+        return;
+      }
       if(profile && profile.role === 'admin'){
         const existingAdmin = STATE.admins.find(a=>a.id===profile.id);
         const adminFields = { id: profile.id, name: profile.full_name || 'Administrator', email: idVal, passwordHash:null, mustChange:false, active: profile.active !== false, isSuperAdmin: !!profile.is_super_admin, permissions: profile.permissions || [] };
@@ -1444,7 +1450,7 @@ const LOGIN_FORM_HTML = `
         </div>
         <button type="submit" class="btn btn-primary">Sign in</button>
       </form>
-      <p class="foot">Forgot your password? Ask your terminal office to reset it.</p>
+      <p class="foot"><button type="button" class="link" id="forgotLink">Forgot your password?</button></p>
     </div>`;
 function showLogin(){
   document.getElementById('login-screen').style.display = '';
@@ -1454,9 +1460,82 @@ function showLogin(){
     document.getElementById('login-form-wrap').innerHTML = LOGIN_FORM_HTML;
     initPasswordToggle('loginPw');
     document.getElementById('loginForm').addEventListener('submit', handleLogin);
+    document.getElementById('forgotLink').addEventListener('click', showForgotPassword);
   }
   document.getElementById('loginId').value = '';
   document.getElementById('loginPw').value = '';
+}
+function showForgotPassword(){
+  const wrap = document.getElementById('login-form-wrap');
+  const typed = document.getElementById('loginId').value.trim();
+  document.title = 'Forgot password - GoStatement';
+  wrap.innerHTML = `<div id="login-form"><h1>Forgot password</h1>
+      <span class="sub">We email you a link to choose a new one.</span>
+      <form id="forgotForm">
+        <div id="login-error" role="alert"></div>
+        <div class="field"><label for="forgotEmail">Your sign-in email</label><input id="forgotEmail" type="email" autocomplete="username" value="${typed.includes('@') ? esc(typed) : ''}" required></div>
+        <button type="submit" class="btn btn-primary">Email me a link</button>
+      </form>
+      <p class="foot"><button type="button" class="link" id="forgotBack">Back to sign in</button></p></div>`;
+  document.getElementById('forgotEmail').focus();
+  document.getElementById('forgotBack').addEventListener('click', showLogin);
+  document.getElementById('forgotForm').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const email = document.getElementById('forgotEmail').value.trim();
+    const errEl = document.getElementById('login-error');
+    const btn = e.target.querySelector('button[type="submit"]');
+    errEl.style.display = 'none';
+    btn.disabled = true; btn.textContent = 'Sending…';
+    try{
+      await GoStatementLive.requestPasswordReset(email);
+      wrap.innerHTML = `<div id="login-form"><h1>Check your email</h1><span class="sub">If ${esc(email)} has a login, a link is on its way. It works once.</span><p class="mut" style="margin-bottom:20px">Nothing after a few minutes? Look in spam, or ask your terminal office to set a new password for you.</p><button type="button" class="btn" id="forgotBack">Back to sign in</button></div>`;
+      document.getElementById('forgotBack').addEventListener('click', showLogin);
+    }catch(err){
+      errEl.textContent = err.status === 429 ? 'Too many tries. Wait a while, then try again.'
+        : err.status ? 'The email could not be sent. Ask your terminal office to set a new password for you.'
+        : 'Could not reach the server. Check your connection and try again.';
+      errEl.style.display = 'block';
+      btn.disabled = false; btn.textContent = 'Email me a link';
+    }
+  });
+}
+// Reached from the reset email via ?reset=TOKEN. The token is only spent when
+// the form is sent, so mail scanners that open the link do not use it up.
+function showResetScreen(tokenHash){
+  history.replaceState(null, '', location.pathname);
+  document.getElementById('login-screen').style.display = '';
+  document.getElementById('app').classList.remove('active');
+  document.title = 'Choose a new password - GoStatement';
+  const wrap = document.getElementById('login-form-wrap');
+  wrap.innerHTML = `<div id="login-form"><h1>Choose a new password</h1>
+      <span class="sub">Use at least 8 characters.</span>
+      <form id="resetForm">
+        <div id="login-error" role="alert"></div>
+        <div class="field"><label for="resetPw">New password</label><div class="pw-wrap"><input id="resetPw" type="password" minlength="8" autocomplete="new-password" required><button type="button" class="pw-toggle" data-pw-toggle="resetPw" aria-label="Show or hide password"></button></div></div>
+        <button type="submit" class="btn btn-primary">Save password</button>
+      </form>
+      <p class="foot"><button type="button" class="link" id="resetBack">Back to sign in</button></p></div>`;
+  initPasswordToggle('resetPw');
+  document.getElementById('resetBack').addEventListener('click', showLogin);
+  let verified = false;
+  document.getElementById('resetForm').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const errEl = document.getElementById('login-error');
+    const btn = e.target.querySelector('button[type="submit"]');
+    errEl.style.display = 'none';
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try{
+      if(!verified){ await GoStatementLive.verifyResetToken(tokenHash); verified = true; }
+      await GoStatementLive.completePasswordReset(document.getElementById('resetPw').value);
+      wrap.innerHTML = '<div id="login-form"><h1>Password changed</h1><span class="sub">You are signed in. Use the new password next time.</span><button type="button" class="btn btn-primary" id="resetOpen">Open GoStatement</button></div>';
+      document.getElementById('resetOpen').addEventListener('click', ()=>location.reload());
+    }catch(err){
+      errEl.textContent = !err.status ? 'Could not reach the server. Check your connection and try again.'
+        : verified ? err.message : 'This link has expired or was already used. Go back to sign in and ask for a new one.';
+      errEl.style.display = 'block';
+      btn.disabled = false; btn.textContent = 'Save password';
+    }
+  });
 }
 function icon(path){ return `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`; }
 const ICONS = {
@@ -3224,12 +3303,12 @@ function ferryFrameSrc(){
   const st = VIEW.ferryStation, pg = VIEW.ferryPage;
   return 'ferry/index.html?embed=1' + (st ? '&mode=operator&station='+encodeURIComponent(st)+'&page='+encodeURIComponent(pg||'dash') : '');
 }
-async function ferryLoginAction(station, mode){
+async function ferryLoginAction(station, mode, password){
   const f = FERRY_STATIONS[station];
   try{
     const res = mode === 'create'
       ? await GoStatementLive.ferryAccount('ensure', { station, email: f.email, company: f.company })
-      : await GoStatementLive.ferryAccount('reset', { station });
+      : await GoStatementLive.ferryAccount('reset', { station, password });
     await loadFerryLogins();
     if(res.password){
       openModal(`
@@ -3238,7 +3317,7 @@ async function ferryLoginAction(station, mode){
         ${credentialBoxHtml(res.email, res.password, 'Ferry, ' + f.name)}
         <div class="modal-actions"><button type="button" class="btn" data-copy-cred>Copy</button><button type="button" class="btn btn-primary" id="credOk">Done</button></div>`);
       document.getElementById('credOk').addEventListener('click', closeModal);
-    } else toast('This ferry company already has a login. Use Reset password to issue a new one.');
+    } else toast('This ferry company already has a login. Use Set new password to change it.');
     if(VIEW.route === 'directory') renderMain();
   }catch(e){ toast('Could not '+(mode==='create'?'create the login':'reset the password')+': '+(e.message||e)); }
 }
@@ -3282,7 +3361,7 @@ function adminDirectoryHtml(){
           ${moreMenu('More actions for '+o.company, [
             { label:'Company details', attrs:`data-act="editinfo" data-id="${o.id}"` },
             { label:'Sign-up link', attrs:`data-act="selfsignup" data-id="${o.id}"` },
-            { label:'Reset password', attrs:`data-act="reset" data-id="${o.id}"` }, '-',
+            { label:'Set new password', attrs:`data-act="reset" data-id="${o.id}"` }, '-',
             { label:o.active ? 'Deactivate' : 'Activate', attrs:`data-act="toggle" data-id="${o.id}"`, danger:o.active },
           ])}</div></td></tr>`;
   }).join('');
@@ -3297,7 +3376,7 @@ function adminDirectoryHtml(){
         <td class="x"><div class="row-actions">
           <button type="button" class="link" data-fdash="${f.key}">Open</button>
           <button type="button" class="link" data-fstmt="${f.key}">Statement</button>
-          ${moreMenu('More actions for '+f.company, [login ? { label:'Reset password', attrs:`data-fact="reset" data-fstation="${f.key}"` } : { label:'Create login', attrs:`data-fact="create" data-fstation="${f.key}"` }, { label:'Go to Ferry', attrs:'data-open-ferry="1"' }])}</div></td></tr>`;
+          ${moreMenu('More actions for '+f.company, [login ? { label:'Set new password', attrs:`data-fact="reset" data-fstation="${f.key}"` } : { label:'Create login', attrs:`data-fact="create" data-fstation="${f.key}"` }, { label:'Go to Ferry', attrs:'data-open-ferry="1"' }])}</div></td></tr>`;
   }).join('');
 
   return `
@@ -3637,9 +3716,10 @@ function adminUsersHtml(){
           <td class="l m wrap">${isAdminUnrestricted(a) ? 'Everything' : perms.length ? (perms.length <= 3 ? esc(perms.join(', ')) : `<span title="${esc(perms.join(', '))}">${perms.length} of ${PERMISSION_SECTIONS.length} pages</span>`) : 'Nothing yet'}</td>
           <td class="l s">${a.active!==false ? '<span class="pill pill-good">Active</span>' : '<span class="pill pill-neutral">Inactive</span>'}</td>
           <td class="x"><div class="row-actions">${viewerIsSuper ? `<button type="button" class="link" data-admin-act="permissions" data-admin-id="${a.id}">Change access</button>
-            ${(last && self) ? '' : moreMenu('More actions for '+(a.name||a.email), [
+            ${self ? '' : moreMenu('More actions for '+(a.name||a.email), [
+              cloud ? { label:'Set new password', attrs:`data-admin-act="password" data-admin-id="${a.id}"` } : null,
               last ? null : { label:a.active!==false ? 'Deactivate' : 'Activate', attrs:`data-admin-act="toggle" data-admin-id="${a.id}"` },
-              self ? null : { label:'Delete', attrs:`data-admin-act="delete" data-admin-id="${a.id}"`, danger:true } ])}` : ''}</div></td></tr>`; }).join('')}</tbody>
+              { label:'Delete', attrs:`data-admin-act="delete" data-admin-id="${a.id}"`, danger:true } ])}` : ''}</div></td></tr>`; }).join('')}</tbody>
     </table></div>
     <section class="block box">
       <div class="block-head"><div><h2>Backup file</h2><p style="max-width:74ch">${cloud
@@ -3902,14 +3982,18 @@ function openChangePasswordModal(){
 
     // Cloud (Supabase Auth) account — passwordHash is null for these; verify
     // the current password by signing in again, then update via Supabase.
-    if(window.GoStatementLive && target.passwordHash == null && target.email){
+    if(window.GoStatementLive && target.passwordHash == null){
+      let checked = false;
       try{
-        await GoStatementLive.signIn(target.email, cur);
+        // An operator's directory email can differ from the email they sign in with.
+        const session = await GoStatementLive.getSession();
+        await GoStatementLive.signIn(session.user.email, cur);
+        checked = true;
         await GoStatementLive.completePasswordReset(n1);
         closeModal();
         toast('Password changed.');
       }catch(err){
-        errEl.textContent = 'The current password is not right.';
+        errEl.textContent = checked || !isAuthRejection(err) ? 'Could not change it: ' + err.message : 'The current password is not right.';
       }
       return;
     }
@@ -4069,7 +4153,7 @@ function openAddOperatorModal(){
         try{
           cred = await GoStatementLive.provisionOperatorLogin({ operatorId: created.id, company, terminalCode: terminal, email });
         }catch(loginErr){
-          toast('Operator added, but the login could not be created: ' + loginErr.message + ' Use Reset password to try again.');
+          toast('Operator added, but the login could not be created: ' + loginErr.message + ' Use Set new password to try again.');
           await cloudLoadDirectory(); closeModal(); renderMain();
           return;
         }
@@ -4094,7 +4178,7 @@ function openAddOperatorModal(){
   });
 }
 function credentialBoxHtml(login, password, place){
-  return `<dl class="kv credential-box"><div><dt>Sign-in email</dt><dd>${esc(login)}</dd></div><div><dt>Temporary password</dt><dd>${esc(password)}</dd></div>${place ? `<div><dt>Terminal</dt><dd>${esc(place)}</dd></div>` : ''}</dl>`;
+  return `<dl class="kv credential-box"><div><dt>Sign-in email</dt><dd>${esc(login)}</dd></div><div><dt>Password</dt><dd>${esc(password)}</dd></div>${place ? `<div><dt>Terminal</dt><dd>${esc(place)}</dd></div>` : ''}</dl>`;
 }
 function copyText(text, done){
   navigator.clipboard.writeText(text).then(()=>toast(done)).catch(()=>toast('Could not copy. Select the text and copy it yourself.'));
@@ -4107,6 +4191,28 @@ function showCredentialModal(op){
     <div class="modal-actions"><button type="button" class="btn" data-copy-cred>Copy</button><button type="button" class="btn btn-primary" id="credOk">Done</button></div>
   `);
   document.getElementById('credOk').addEventListener('click', closeModal);
+}
+// save(password) gets '' when the admin wants a generated one, and shows the result itself.
+function openSetPasswordModal(who, save){
+  openModal(`
+    <h3>Set new password</h3>
+    <span class="sub">For ${esc(who)}. Their current password stops working.</span>
+    <form id="setPwForm">
+      <div class="field"><label for="setPw">New password</label><input type="text" id="setPw" minlength="8" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="At least 8 characters"><span class="hint">Leave empty to generate one.</span></div>
+      <p id="setPwErr" class="form-err" role="alert"></p>
+      <div class="modal-actions"><button type="button" class="btn" id="setPwCancel">Cancel</button><button type="submit" class="btn btn-primary">Set password</button></div>
+    </form>
+  `);
+  document.getElementById('setPwCancel').addEventListener('click', closeModal);
+  document.getElementById('setPwForm').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type="submit"]'), errEl = document.getElementById('setPwErr');
+    errEl.textContent = '';
+    btn.disabled = true;
+    try{ await save(document.getElementById('setPw').value); }
+    catch(err){ errEl.textContent = 'Could not set the password: ' + err.message; }
+    finally{ btn.disabled = false; }
+  });
 }
 // Shown once, right after ensureSeed() generates this browser's first local
 // admin account with a random (not hardcoded) password. There is no other
@@ -4126,11 +4232,12 @@ function openAddAdminModal(){
   const cloudConnected = window.GoStatementLive && Object.keys(TERMINAL_IDS).length > 0;
   openModal(`
     <h3>Add admin</h3>
-    <span class="sub">${cloudConnected ? 'They get a temporary password to sign in with.' : 'They sign in with this ID and password.'}</span>
+    <span class="sub">${cloudConnected ? 'They sign in with this email and password.' : 'They sign in with this ID and password.'}</span>
     <form id="addAdminForm">
       <div class="field"><label>Full name</label><input type="text" id="newAdminName" placeholder="e.g. Nur Aisyah" required></div>
       ${cloudConnected ? `
       <div class="field"><label>Email</label><input type="email" id="newAdminEmail" placeholder="aisyah@example.com" required></div>
+      <div class="field"><label for="newAdminCloudPw">Password</label><input type="text" id="newAdminCloudPw" minlength="8" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="At least 8 characters"><span class="hint">Leave empty to generate one.</span></div>
       <div class="checks"><label class="check"><input type="checkbox" id="newAdminFullAccess" checked>Can open every page</label>
       <div class="checks sub-checks" id="newAdminSectionsWrap" hidden>
         ${PERMISSION_SECTIONS.map(s=>`<label class="check"><input type="checkbox" class="new-admin-perm" value="${s.key}">${esc(s.label)}</label>`).join('')}
@@ -4166,7 +4273,7 @@ function openAddAdminModal(){
       const submitBtn = e.target.querySelector('button[type="submit"]');
       submitBtn.disabled = true; submitBtn.textContent = 'Creating…';
       try{
-        const result = await GoStatementLive.inviteAdmin(email, name, permissions);
+        const result = await GoStatementLive.inviteAdmin(email, name, permissions, document.getElementById('newAdminCloudPw').value);
         closeModal();
         openModal(`
           <h3>Admin added</h3>
@@ -4879,7 +4986,7 @@ function wireMain(actor, effectiveOp){
   document.querySelectorAll('[data-fstmt]').forEach(b=> b.addEventListener('click', ()=>{ VIEW.ferryStation = b.dataset.fstmt; VIEW.ferryPage = 'inv'; VIEW.route = 'ferry'; renderShell(); }));
   document.querySelectorAll('[data-fact]').forEach(b=> b.addEventListener('click', ()=>{
     const st = b.dataset.fstation, mode = b.dataset.fact;
-    if(mode === 'reset') confirmBox({ title:'Reset password', text:`${FERRY_STATIONS[st].company} will get a new temporary password. The current one stops working.`, ok:'Reset password', onOk:()=>ferryLoginAction(st, mode) });
+    if(mode === 'reset') openSetPasswordModal(FERRY_STATIONS[st].company, password=>ferryLoginAction(st, mode, password));
     else ferryLoginAction(st, mode);
   }));
   const adjToggle = document.getElementById('btn-adj-toggle');
@@ -4928,10 +5035,6 @@ function wireMain(actor, effectiveOp){
         const flip = ()=>{ op.active = !op.active; persist(); renderMain(); toast(`${op.company} is now ${op.active ? 'active' : 'inactive'}.`); };
         if(op.active) confirmBox({ title:`Deactivate ${op.company}?`, text:'They drop out of the daily lists. Their past settlements stay as they are.', ok:'Deactivate', danger:true, onOk:flip }); else flip();
       }
-      if(act === 'reset' && !btn.dataset.sure){
-        confirmBox({ title:'Reset password', text:`${op.company} will get a new temporary password. The current one stops working.`, ok:'Reset password', onOk:()=>{ btn.dataset.sure = '1'; btn.click(); delete btn.dataset.sure; } });
-        return;
-      }
       if(act === 'reset'){
         const cloudConnected = window.GoStatementLive && Object.keys(TERMINAL_IDS).length > 0;
         if(window.GoStatementLive && !cloudConnected){
@@ -4939,19 +5042,20 @@ function wireMain(actor, effectiveOp){
           return;
         }
         if(cloudConnected){
-          // Real cloud account — reset its actual Supabase Auth password (works
-          // on any device), instead of writing a local-only hash that would
-          // never match what the operator types on their own phone/PC.
-          btn.disabled = true;
-          GoStatementLive.provisionOperatorLogin({ operatorId: op.id, company: op.company, terminalCode: op.terminal, email: op.email })
-            .then(cred=>{ showCredentialModal({ company: op.company, email: cred.login_email, tempPasswordPlain: cred.password, terminal: op.terminal, cloud:true, reset:true }); })
-            .catch(err=>{ toast('Could not reset password: ' + err.message); })
-            .finally(()=>{ btn.disabled = false; });
+          // Sets the real Supabase Auth password, so it works on any device.
+          openSetPasswordModal(op.company, async (password)=>{
+            const cred = await GoStatementLive.provisionOperatorLogin({ operatorId: op.id, company: op.company, terminalCode: op.terminal, email: op.email, password });
+            showCredentialModal({ company: op.company, email: cred.login_email, tempPasswordPlain: cred.password, terminal: op.terminal, reset:true });
+          });
           return;
         }
-        const temp = tempPasswordFor(op.terminal, op.company);
-        const resetSalt = randomSaltHex();
-        hashPassword(temp, resetSalt).then(h=>{ op.passwordHash = h; op.passwordSalt = resetSalt; op.tempPasswordPlain = temp; op.mustChange = true; persist(); showCredentialModal(op); });
+        confirmBox({ title:'Reset password', text:`${op.company} will get a new temporary password. The current one stops working.`, ok:'Reset password', onOk:async ()=>{
+          const temp = tempPasswordFor(op.terminal, op.company);
+          op.passwordSalt = randomSaltHex();
+          op.passwordHash = await hashPassword(temp, op.passwordSalt);
+          op.tempPasswordPlain = temp; op.mustChange = true;
+          persist(); showCredentialModal(op);
+        } });
       }
     });
   });
@@ -4966,13 +5070,20 @@ function wireMain(actor, effectiveOp){
         const activeCount = STATE.admins.filter(x=>x.active!==false).length;
         if(a.active!==false && activeCount<=1){ toast('At least one active admin is required.'); return; }
         const nextActive = a.active===false ? true : false;
-        a.active = nextActive;
-        persist(); renderMain();
         if(window.GoStatementLive){
           try{ await GoStatementLive.setAdminActive(a.id, nextActive); }
-          catch(err){ toast('Kept in this browser only. The server said: ' + err.message); }
+          catch(err){ toast('Could not change this: ' + err.message); return; }
         }
+        a.active = nextActive;
+        persist(); renderMain();
         toast(`${a.name||a.email} is now ${a.active!==false ? 'active' : 'inactive'}.`);
+      }
+
+      if(act === 'password'){
+        openSetPasswordModal(a.name||a.email, async (password)=>{
+          const cred = await GoStatementLive.setAdminPassword(a.id, password);
+          showCredentialModal({ company: a.name||a.email, email: cred.email, tempPasswordPlain: cred.password, reset:true });
+        });
       }
 
       if(act === 'delete'){
@@ -6778,6 +6889,8 @@ window.addEventListener('resize', ()=>{
   // normal login/session flow, regardless of any existing session.
   const claimCode = new URLSearchParams(location.search).get('claim');
   if(claimCode){ await showClaimScreen(claimCode); return; }
+  const resetToken = new URLSearchParams(location.search).get('reset');
+  if(resetToken){ showResetScreen(resetToken); return; }
 
   // Restore a real Supabase Auth session across page reloads.
   if(window.GoStatementLive){
