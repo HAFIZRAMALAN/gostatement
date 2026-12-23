@@ -6,7 +6,7 @@
 <title>KTM settlement | GoStatement</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../ui.css">
 <link rel="stylesheet" href="../module.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -399,7 +399,8 @@ function showStatement(from,to){
   render();
   if(!sb)return;
   sb.auth.getSession().then(async({data})=>{UI.session=data.session;if(UI.session){await cloudPull();await cloudPullSettle()}UI.loaded=true;render()});
-  sb.auth.onAuthStateChange(async(ev,s)=>{if(ev==='INITIAL_SESSION'||ev==='TOKEN_REFRESHED')return;UI.session=s;if(s){await cloudPull();await cloudPullSettle()}UI.loaded=true;render()});
+  // deferred: supabase-js holds its auth lock while this callback runs, so a query awaited inside it never returns
+  sb.auth.onAuthStateChange((ev,s)=>{if(ev==='INITIAL_SESSION'||ev==='TOKEN_REFRESHED')return;UI.session=s;setTimeout(async()=>{if(s){await cloudPull();await cloudPullSettle()}UI.loaded=true;render()})});
 })();
 
 /* ---------- self-check (payable maths + parser) — ?selftest=1 ---------- */

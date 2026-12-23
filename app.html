@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GoStatement</title>
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#15171c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#eef1ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./ui.css">
 <script>
   // Set the colours before the first paint so a dark screen never flashes white.
@@ -21,7 +21,7 @@
 
 <!-- ===================== LOGIN ===================== -->
 <div id="login-screen">
-  <div id="login-brand"><img src="./img/terminal.webp" width="1408" height="768" alt=""></div>
+  <div id="login-brand"><p>Every ticket sold, settled to the sen.</p><figure class="shot"><img src="./img/app.webp" width="1440" height="900" alt=""></figure></div>
   <div id="login-side">
     <header>
       <a class="logo-lock" href="index.html"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M36.2 12.6A17 17 0 1 0 41 24L31 24" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>GoStatement</a>
@@ -1802,7 +1802,7 @@ function drawLineChartNow(canvas, series, opts){
   const W = box.width, H = box.height;
   canvas.width = Math.round(W*dpr); canvas.height = Math.round(H*dpr);
   const ctx = canvas.getContext('2d');
-  const font = "500 12.5px Inter, system-ui, sans-serif";
+  const font = "500 13px 'Host Grotesk', system-ui, sans-serif";
   const { lo, hi, step } = chartScale(Math.min(0, ...pts.map(p=>p.v)), Math.max(1, ...pts.map(p=>p.v)));
   const tickText = v => v === 0 ? '0' : (v < 0 ? '−' : '') + (Math.abs(v) >= 1e6 ? +(Math.abs(v)/1e6).toFixed(2)+'m' : Math.abs(v) >= 1e3 ? +(Math.abs(v)/1e3).toFixed(1)+'k' : String(Math.abs(v)));
   ctx.font = font;
@@ -1832,10 +1832,15 @@ function drawLineChartNow(canvas, series, opts){
     for(const s of series){
       const live = s.points.map((p,i)=>[i,p.v]).filter(p=>p[1]!==null);
       if(!live.length) continue;
+      if(series.length === 1){
+        const base = y(Math.max(lo, Math.min(0, hi)));
+        ctx.beginPath(); ctx.moveTo(x(live[0][0]), base); live.forEach(([i,v])=> ctx.lineTo(x(i), y(v))); ctx.lineTo(x(live[live.length-1][0]), base);
+        ctx.globalAlpha = .1; ctx.fillStyle = s.color; ctx.fill(); ctx.globalAlpha = 1;
+      }
       ctx.strokeStyle = s.color; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       ctx.beginPath(); live.forEach(([i,v],k)=> k ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v))); ctx.stroke();
       const dot = hover !== null ? live.find(p=>p[0]===hover) : live[live.length-1];
-      if(dot){ ctx.beginPath(); ctx.arc(x(dot[0]), y(dot[1]), 4.5, 0, Math.PI*2); ctx.fillStyle = s.color; ctx.fill(); ctx.strokeStyle = getCss('--surface'); ctx.stroke(); }
+      if(dot){ ctx.beginPath(); ctx.arc(x(dot[0]), y(dot[1]), 5.5, 0, Math.PI*2); ctx.fillStyle = s.color; ctx.fill(); ctx.strokeStyle = getCss('--surface'); ctx.stroke(); }
     }
   }
   paint(null);
@@ -3519,7 +3524,7 @@ function adminReconcileHtml(){
       ${mismatched.length ? `<div><dt>Total difference</dt><dd>${fmtMoney(diff)}</dd></div>` : ''}
       <div><dt>Waiting to be settled</dt><dd>${fmtInt(pending.length)}</dd></div>
     </dl>
-    ${mismatched.length ? `<section><div class="block-head"><h2>Payouts that do not match</h2></div>${reconTableRows(mismatched, 'bad')}</section>` : ''}
+    ${mismatched.length ? `<section class="block"><div class="block-head"><h2>Payouts that do not match</h2></div>${reconTableRows(mismatched, 'bad')}</section>` : ''}
     ${pending.length ? `<section class="block"><div class="block-head"><div><h2>Waiting to be settled</h2><p>The payout is recorded as RM 0.00, although there are sales or charges for the day.</p></div></div>
       ${reconTableRows(pending.slice(0,200), 'wait')}
       ${pending.length>200 ? `<p class="mut" style="margin-top:12px">Showing the first 200 of ${fmtInt(pending.length)}. Choose fewer dates to see the rest.</p>` : ''}</section>` : ''}`}`;

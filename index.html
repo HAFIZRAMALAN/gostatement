@@ -8,11 +8,11 @@
 <meta property="og:title" content="GoStatement">
 <meta property="og:description" content="Daily sales, charges and net payouts for bus, ferry and rail operators, in one portal.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#15171c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#181c25" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./ui.css">
 <link rel="stylesheet" href="./portal.css">
 <script>
@@ -38,27 +38,32 @@
 
 <main>
   <section class="hero">
-    <div class="copy">
+    <div class="wrap">
       <h1>Every ticket sold, settled to the sen.</h1>
       <p>Daily sales, charges and net payouts for bus, ferry and rail operators, in one portal.</p>
       <a class="btn btn-primary" href="app.html">Sign in to your account</a>
-      <small>No account yet? Ask your terminal office.</small>
     </div>
-    <div class="photo"><img src="./img/boarding.webp" width="1408" height="768" alt="Passengers with luggage boarding an express coach at a terminal" fetchpriority="high"></div>
+    <div class="stage">
+      <figure>
+        <div class="shot"><img src="./img/app.webp" width="1440" height="900" alt="The GoStatement overview: sales, charges, undersales and net payout for every terminal, with a weekly chart and a list of what needs attention" fetchpriority="high"></div>
+        <figcaption>The admin overview, with sample figures</figcaption>
+      </figure>
+    </div>
   </section>
 
-  <section class="modes" id="terminals" aria-label="Terminals">
-    <ul class="wrap">
+  <section class="modes wrap" id="terminals">
+    <h2>One portal for bus, ferry and rail</h2>
+    <ul>
       <li><a class="bus" href="app.html#ledger">
-        <img src="./img/bus.webp" width="900" height="491" alt="A bus terminal with coaches waiting under a wide roof" loading="lazy">
+        <img src="./img/bus.webp" width="1200" height="900" alt="Travellers with luggage walking to a row of coaches at a terminal" loading="lazy">
         <span class="cap"><span class="mod bus"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="2.5"/><path d="M4 11h16M8 18v2.5M16 18v2.5"/></svg></span><span><b>Bus</b><span>Kuala Terengganu and Melaka Sentral</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
       </a></li>
       <li><a class="ferry" href="app.html#ferry">
-        <img src="./img/ferry.webp" width="596" height="336" alt="Travellers walking down a jetty to a white ferry" loading="lazy">
+        <img src="./img/ferry.webp" width="1200" height="900" alt="Travellers walking along a jetty to a white passenger ferry" loading="lazy">
         <span class="cap"><span class="mod ferry"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20c1.700 1 3.300 1 5 0s3.300-1 5 0 3.300 1 5 0 3.300-1 5 0"/><path d="M4.500 16 6 10.500h12l1.500 5.500M8.500 10.500V7h7v3.500"/></svg></span><span><b>Ferry</b><span>Mersing and Tanjung Gemok</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
       </a></li>
       <li><a class="ktm" href="app.html#ktm">
-        <img src="./img/ktm.webp" width="600" height="338" alt="Passengers waiting on a platform as a commuter train pulls in" loading="lazy">
+        <img src="./img/ktm.webp" width="1200" height="900" alt="Passengers waiting on a platform as a train pulls in" loading="lazy">
         <span class="cap"><span class="mod ktm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="13" rx="2.500"/><path d="M5 11h14M9 17l-2 3M15 17l2 3"/></svg></span><span><b>KTM</b><span>Komuter Utara</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
       </a></li>
     </ul>
@@ -66,6 +71,7 @@
 
   <section class="how" id="how">
     <div class="wrap">
+      <div>
       <h2>From the day's sales to a finished statement</h2>
       <ol>
         <li><h3>Enter</h3><p>The terminal keys in the day or uploads its Excel file.</p></li>
@@ -73,11 +79,18 @@
         <li><h3>Finalise</h3><p>An admin marks the day final once the figures are right.</p></li>
         <li><h3>Send</h3><p>Each operator gets an itemised statement by email.</p></li>
       </ol>
+      </div>
+      <div class="photos">
+        <img src="./img/step-enter.webp" width="1200" height="750" alt="A clerk handing a ticket to a traveller at the counter" loading="lazy">
+        <img src="./img/step-check.webp" width="684" height="912" alt="An officer working at a desk with a pencil and a laptop" loading="lazy">
+        <img src="./img/step-finalise.webp" width="495" height="660" alt="A person writing on printed sheets beside a laptop" loading="lazy">
+        <img src="./img/step-send.webp" width="720" height="960" alt="A person reading a message on a phone" loading="lazy">
+      </div>
     </div>
   </section>
 
   <section class="ops" id="operators">
-    <div class="wrap">
+    <div class="in"><div>
       <div>
         <h2>Operators see their own numbers</h2>
         <p>Each operator signs in to see what was sold, what was charged and what will be paid, then downloads the statement.</p>
@@ -94,7 +107,14 @@
         </div>
         <figcaption>Example month, sample figures</figcaption>
       </figure>
-    </div>
+    </div></div>
+  </section>
+
+  <section class="end">
+    <h2>Your figures are ready when you are</h2>
+    <a class="btn btn-primary" href="app.html">Sign in to your account</a>
+    <p>No account yet? Ask your terminal office.</p>
+    <img src="./img/boarding.webp" width="1408" height="768" alt="Passengers with luggage boarding an express coach at a terminal" loading="lazy">
   </section>
 </main>
 
