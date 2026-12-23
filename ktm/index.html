@@ -60,7 +60,7 @@
   <a class="logo-lock" href="../index.html"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M36.2 12.6A17 17 0 1 0 41 24L31 24" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>GoStatement<small id="who">KTM</small></a>
   <nav class="tabs" id="nav" aria-label="KTM">
     <button type="button" data-p="dash">Payment</button>
-    <button type="button" data-p="komuter">Komuter daily</button>
+    <button type="button" data-p="komuter">Komuter Utara</button>
     <button type="button" data-p="inv">Statements</button>
   </nav>
   <div class="mstat"><span id="syncStat" role="status"></span></div>
@@ -80,7 +80,7 @@ const LINE='KOMUTER_UTARA', LINE_NAME='Komuter Utara', PAYEE='TENANG CAPITAL BER
 const QS=new URLSearchParams(location.search);
 let DATA=load('gsk_data',{});          // entry_date -> {col, ep, rs, rf}
 let DIRTY=new Set(load('gsk_dirty',[]));
-let UI={page:({dash:'dash',komuter:'komuter',up:'up',inv:'inv'})[QS.get('page')]||'dash',mode:'range',from:null,to:null,day:null,invFrom:null,invTo:null,staged:null,session:undefined,loaded:false};
+let UI={page:({dash:'dash',komuter:'komuter',up:'up',inv:'inv'})[QS.get('page')]||'dash',mode:'range',from:null,to:null,day:null,invFrom:null,invTo:null,pay:null,month:null,staged:null,session:undefined,loaded:false};
 let sb=null;
 
 /* ---------- utils ---------- */
@@ -130,7 +130,7 @@ async function cloudPull(){
   const remote={};for(const r of all)remote[r.entry_date]={col:+r.collection||0,ep:+r.epayment_charge||0,rs:+r.revenue_share_charge||0,rf:+r.refund||0};
   for(const k in DATA)if(!DIRTY.has(k)&&!remote[k])delete DATA[k];
   for(const k in remote)if(!DIRTY.has(k))DATA[k]=remote[k];
-  persistLocal();
+  persistLocal();return true;
 }
 async function cloudPush(keys){
   if(!sb||!UI.session||!keys.length)return{ok:false,saved:0};
@@ -146,18 +146,49 @@ async function cloudPush(keys){
   persistLocal();setSync();return{ok:true,saved};
 }
 
-/* ---------- KTM settlement lines (ETS / Intercity / Others / Komuter) — the bank-in to the payee ---------- */
+/* ---------- Payments to the payee: five KTM services, one row per sales day (ref) and service ---------- */
 let SETTLE=load('gsk_settle',[]);   // [{ref,line,line_label,pay_date,payee,account_no,bank_code,amount,period_label}]
-const LINE_ORDER=['ETS','INTERCITY','OTHERS','KOMUTER'];
-function lineAmt(code){const r=SETTLE.find(s=>s.line===code);return r?(+r.amount||0):0}
-function settleRows(){const by={};for(const r of SETTLE)by[r.line]=r;return LINE_ORDER.filter(c=>by[c]).map(c=>by[c])}
-function settleTotal(){return r2(SETTLE.reduce((s,r)=>s+(+r.amount||0),0))}
-function settleMeta(){const r=SETTLE.find(s=>s.line==='ETS')||SETTLE[0]||{};return{ref:r.ref||'—',payee:r.payee||PAYEE,pay_date:r.pay_date||'',period:r.period_label||'',account:r.account_no||'',bank:r.bank_code||''}}
+const SERVICES={ETS:'ETS',INTERCITY:'Intercity',OTHERS:'Others',KOMUTER:'Komuter',KOMUTER_UTARA:'Komuter Utara'};
+const LINE_ORDER=Object.keys(SERVICES);
+const lineName=c=>SERVICES[c]||c.replace(/_/g,' ');
+const lineRank=c=>LINE_ORDER.includes(c)?LINE_ORDER.indexOf(c):LINE_ORDER.length;
+/* the reference ends in the sales day, yymmdd */
+const saleDay=r=>{const m=/-(\d\d)(\d\d)(\d\d)$/.exec(r.ref||'');return m?`20${m[1]}-${m[2]}-${m[3]}`:r.pay_date||''};
+/* weekend sales go out together, so one payment is every row with the same pay date */
+const payDates=()=>[...new Set(SETTLE.map(r=>r.pay_date||''))].sort();
+const curPay=()=>{const p=payDates();return p.includes(UI.pay)?UI.pay:p[p.length-1]};
+const payRows=(d=curPay())=>SETTLE.filter(r=>(r.pay_date||'')===d);
+function settleRows(d){const by={};for(const r of payRows(d)){const x=by[r.line]=by[r.line]||{line:r.line,amount:0};x.line_label=r.line_label||lineName(r.line);x.amount=r2(x.amount+(+r.amount||0))}return Object.values(by).sort((a,b)=>lineRank(a.line)-lineRank(b.line))}
+function settleTotal(d){return r2(settleRows(d).reduce((s,r)=>s+r.amount,0))}
+function settleMeta(){const rows=payRows(),r=rows[0]||{},refs=[...new Set(rows.map(x=>x.ref))].sort(),days=[...new Set(rows.map(saleDay))].filter(Boolean).sort();
+  return{ref:refs.length>1?`${refs[0]} to ${refs[refs.length-1].split('-').pop()}`:refs[0]||'—',from:days[0],to:days[days.length-1],payee:r.payee||PAYEE,pay_date:r.pay_date||'',period:r.period_label||'',account:r.account_no||'',bank:r.bank_code||''}}
+/* one amount per service per sales day. Komuter Utara has its own daily figures, so its payment line only fills days they lack */
+function serviceDays(){
+  const by={};
+  for(const r of SETTLE){const v=by[saleDay(r)]=by[saleDay(r)]||{};v[r.line]=r2((v[r.line]||0)+(+r.amount||0))}
+  for(const d in DATA)(by[d]=by[d]||{})[LINE]=payable(DATA[d]);
+  return by;
+}
 async function cloudPullSettle(){
   if(!sb||!UI.session)return;
-  const{data,error}=await sb.from('ktm_settlement').select('*');
-  if(error){toast('Could not load the payment: '+error.message,6000);return}
-  SETTLE=data||[];save('gsk_settle',SETTLE);
+  let all=[],from=0;
+  for(;;){
+    const{data,error}=await sb.from('ktm_settlement').select('*').order('ref').order('line').range(from,from+999);
+    if(error){toast('Could not load the payment: '+error.message,6000);return}
+    all=all.concat(data);if(data.length<1000)break;from+=1000;
+  }
+  SETTLE=all;save('gsk_settle',SETTLE);return true;
+}
+async function pullAll(){const a=await cloudPull(),b=await cloudPullSettle();UI.synced=!!(a&&b)}
+/* a Komuter Utara payment can cover several days: every day since the payment before it, when their figures add up to it */
+function kuPaid(){
+  const out={};let from='';
+  for(const r of SETTLE.filter(r=>r.line===LINE).sort((a,b)=>saleDay(a)<saleDay(b)?-1:1)){
+    const to=saleDay(r),days=allDates().filter(d=>d>from&&d<=to);
+    if(r2(days.reduce((s,d)=>s+payable(DATA[d]),0))===r2(r.amount))for(const d of days)out[d]=r.pay_date||'';
+    out[to]=r.pay_date||'';from=to;
+  }
+  return out;
 }
 
 /* ---------- Excel import: "KOMUTER UTARA PAYMENT" export ---------- */
@@ -194,6 +225,37 @@ function parseWorkbook(wb){
   return {rows:out,scanned};
 }
 
+/* ---------- Excel import: the KTMB maintenance fees workbook ----------
+   One "SALES dd/mm/yyyy" table per sales day, then one "TOTAL PAYMENT TO TENANG (dd/mm/yyyy)" row. Throws when the figures do not add up. */
+function parsePayment(wb){
+  const F=[[/^TOTAL COLLECTION/,'col'],[/^EPAYMENT/,'ep'],[/^REVENUE SHARING/,'rs'],[/^TICKET REFUND/,'rf'],[/^TOTAL PAYABLE \(NET\)/,'net']];
+  const iso=m=>`${m[3]}-${pad(m[2])}-${pad(m[1])}`,off=(a,b)=>Math.abs(a-b)>=.005;
+  for(const name of wb.SheetNames){
+    const days=[];let t=null;
+    for(const row of XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:null})){
+      const i=row.findIndex(c=>c!=null&&c!=='');if(i<0)continue;
+      const s=String(row[i]).replace(/\s+/g,' ').trim().toUpperCase();let m;
+      if(m=s.match(/^SALES (\d{1,2})\/(\d{1,2})\/(\d{4})/)){t={day:iso(m),cols:[]};days.push(t)}
+      else if(t&&/^TOTAL PAYABLE AMOUNT/.test(s))row.forEach((c,j)=>{if(j>i&&c)t.cols.push([j,String(c).toUpperCase().replace('(RM)','').trim().replace(/\s+/g,'_')])});
+      else if(days.length&&(m=s.match(/^TOTAL PAYMENT TO .*\((\d{1,2})\/(\d{1,2})\/(\d{4})\)/))){
+        const total=r2(row.slice(i+1).find(c=>typeof c==='number'));let sum=0;
+        if(!total)throw new Error('The workbook has no calculated total. Open it in Excel, save it, then import it again.');
+        for(const d of days){
+          if(!d.net)throw new Error(`The table for ${dShort(d.day)} has no TOTAL PAYABLE (net) row.`);
+          const{TOTAL,...net}=d.net;d.net=net;
+          const own=r2(Object.values(net).reduce((a,b)=>a+b,0));
+          if(off(own,TOTAL))throw new Error(`The services for ${dShort(d.day)} add up to ${fmt(own)}, but the workbook says ${fmt(TOTAL)}. Nothing was imported.`);
+          sum=r2(sum+own);
+        }
+        if(off(sum,total))throw new Error(`The sales days add up to ${fmt(sum)}, but the payment says ${fmt(total)}. Nothing was imported.`);
+        return{pay:iso(m),total,days};
+      }
+      else{const f=t&&F.find(([re])=>re.test(s));if(f)t[f[1]]=Object.fromEntries(t.cols.map(([j,l])=>[l,r2(row[j])]))}
+    }
+  }
+  return null;
+}
+
 /* ---------- render ---------- */
 const {markTab,ICONS,toast,confirmBox,dLong,dShort,dRow,dRange,money,stripHtml,barsHtml,wireBars,fitSheets}=GS;
 const head=(title,desc,actions)=>`<div id="topbar"><div><h1>${title}</h1><p class="desc">${desc}</p></div>${actions?`<div class="topbar-actions">${actions}</div>`:''}</div>`;
@@ -204,7 +266,7 @@ const noDataHtml=(title,text,btn)=>waiting()?emptyHtml('Loading figures','One mo
 const importBtn=`<button type="button" class="btn" data-go="up">${ICONS.upload}Import Excel</button>`;
 
 function render(){
-  markTab(UI.page==='up'?'komuter':UI.page);
+  markTab(UI.page==='up'?'dash':UI.page);
   $('#invoiceHostWrap').hidden=true;
   document.querySelector('.app').hidden=false;
   const m=$('#main');
@@ -216,22 +278,45 @@ function render(){
 function go(p){UI.page=p;render();window.scrollTo(0,0)}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.p)};
 
-/* ===== The bank-in: every KTM line, paid to one payee ===== */
-function settleHtml(){
-  const rows=settleRows(),tot=settleTotal(),m=settleMeta();
-  if(!rows.length)return head('KTM payment',`To ${esc(PAYEE)}`)+noDataHtml('No payment loaded','The payment by line appears here once KTM has sent it.');
-  const kv=(k,v)=>v?`<div><dt>${k}</dt><dd>${v}</dd></div>`:'';
-  return head('KTM payment',`To ${esc(m.payee)}`,`<button type="button" class="btn btn-primary" id="toAdvice">Payment advice</button>`)+
-  stripHtml(rows.map(r=>({label:r.line_label||r.line,value:+r.amount||0,sign:'+'})),{label:'Total paid',value:tot})+
-  `<div class="two"><section><div class="block-head"><h2>By line</h2></div><div class="scrollx"><table class="sum"><thead><tr><th>Line</th><th>Share</th><th>Amount (RM)</th></tr></thead><tbody>
-    ${rows.map(r=>`<tr><td>${esc(r.line_label||r.line)}${r.line==='KOMUTER'?'<span class="under"><button type="button" class="link" data-go="komuter">See each day</button></span>':''}</td><td>${tot?((+r.amount||0)/tot*100).toFixed(1):'0.0'}%</td><td class="b">${fmt(+r.amount||0)}</td></tr>`).join('')}
-    <tr class="total"><td>Total</td><td></td><td>${fmt(tot)}</td></tr></tbody></table></div>
-    <p class="foot-note mut">Only Komuter has daily figures. The other lines are the total for the period.</p></section>
-  <section><h2 class="h2">Payment details</h2><dl class="kv">${kv('Reference',esc(m.ref))}${kv('Paid on',m.pay_date?dShort(m.pay_date):'')}${kv('Period',esc(m.period))}${kv('Account',esc(m.account))}${kv('Bank code',esc(m.bank))}</dl></section></div>`;
+/* ===== The payment: five services, paid to one payee ===== */
+const paySelect=()=>{const p=payDates(),i=p.indexOf(curPay());return p.length<2?'':`<span class="stepper"><button type="button" class="btn btn-icon" data-pay="${p[i-1]||''}" aria-label="Payment before" ${i?'':'disabled'}>${ICONS.prev}</button><select id="pSel" aria-label="Payment">${[...p].reverse().map(d=>`<option value="${d}" ${d===p[i]?'selected':''}>Paid ${dShort(d)}</option>`).join('')}</select><button type="button" class="btn btn-icon" data-pay="${p[i+1]||''}" aria-label="Payment after" ${i<p.length-1?'':'disabled'}>${ICONS.next}</button></span>`};
+function wirePay(){
+  const pick=d=>{UI.pay=d;UI.month=null;render()},s=$('#pSel');
+  if(s)s.onchange=()=>pick(s.value);
+  document.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>pick(b.dataset.pay));
 }
-function wireSettle(){const a=$('#toAdvice');if(a)a.onclick=showAdvice}
+/* list: [[day, {service: amount}]]; last: [heading, day => html] */
+function serviceTable(list,[lastHead,last],first=d=>`${dRow(d)}`,on=()=>false){
+  const lines=[...new Set([...LINE_ORDER,...list.flatMap(([,v])=>Object.keys(v))])],tot={};
+  for(const[,v]of list)for(const l in v)tot[l]=r2((tot[l]||0)+v[l]);
+  const cells=v=>lines.map(l=>`<td>${v[l]==null?'-':money(v[l])}</td>`).join('')+`<td class="b">${money(r2(Object.values(v).reduce((a,b)=>a+b,0)))}</td>`;
+  return `<div class="scrollx"><table class="sum svc"><thead><tr><th>Sales day</th>${lines.map(l=>`<th>${esc(lineName(l))}</th>`).join('')}<th>Total (RM)</th><th class="l">${lastHead}</th></tr></thead><tbody>
+    ${list.map(([d,v])=>`<tr${on(d)?' class="on"':''}><td>${first(d)}</td>${cells(v)}<td class="l">${last(d)}</td></tr>`).join('')}
+    <tr class="total"><td>Total</td>${cells(tot)}<td></td></tr></tbody></table></div>`;
+}
+function settleHtml(){
+  const imp=UI.session?importBtn:'';
+  if(!SETTLE.length)return head('KTM payment',`To ${esc(PAYEE)}`,imp)+noDataHtml('No payment loaded','Import the maintenance fees workbook to fill in the five services.');
+  const rows=settleRows(),tot=settleTotal(),m=settleMeta(),by=serviceDays(),paid={},ku=kuPaid();
+  for(const r of SETTLE)if(r.line!==LINE)paid[saleDay(r)]=r.pay_date||'';
+  for(const d in ku)paid[d]=paid[d]||ku[d];
+  const months=[...new Set(Object.keys(by).map(d=>d.slice(0,7)))].sort().reverse(),month=UI.month||(m.to||months[0]).slice(0,7);
+  const list=Object.keys(by).filter(d=>d.slice(0,7)===month).sort().reverse().map(d=>[d,by[d]]);
+  const kv=(k,v)=>v?`<div><dt>${k}</dt><dd>${v}</dd></div>`:'';
+  return head('KTM payment',`To ${esc(m.payee)}`,`${imp}<button type="button" class="btn btn-primary" id="toAdvice">Payment advice</button>`)+
+  (payDates().length>1?`<div class="filters">${paySelect()}</div>`:'')+
+  stripHtml(rows.map(r=>({label:lineName(r.line),value:r.amount,sign:'+'})),{label:'Total paid',value:tot})+
+  `<div class="two"><section><div class="block-head"><h2>By service</h2></div><div class="scrollx"><table class="sum"><thead><tr><th>Service</th><th>Share</th><th>Amount (RM)</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr><td>${esc(r.line_label)}${r.line===LINE?'<span class="under"><button type="button" class="link" data-go="komuter">See each day</button></span>':''}</td><td>${tot?(r.amount/tot*100).toFixed(1):'0.0'}%</td><td class="b">${fmt(r.amount)}</td></tr>`).join('')}
+    <tr class="total"><td>Total</td><td></td><td>${fmt(tot)}</td></tr></tbody></table></div>
+    ${rows.some(r=>r.line===LINE)?'':'<p class="foot-note mut">Komuter Utara is not part of this payment. <button type="button" class="link" data-go="komuter">See its daily figures</button></p>'}</section>
+  <section><h2 class="h2">Payment details</h2><dl class="kv">${kv('Reference',esc(m.ref))}${kv(m.from===m.to?'Sales day':'Sales days',m.from?(m.from===m.to?dShort(m.from):dRange(m.from,m.to)):'')}${kv('Paid on',m.pay_date?dShort(m.pay_date):'')}${kv('Period',esc(m.period))}${kv('Account',esc(m.account))}${kv('Bank code',esc(m.bank))}</dl></section></div>
+  <section class="block"><div class="block-head"><div><h2>Every service, day by day</h2><p>Payable after charges and deductions. Choose a day to see its payment.</p></div><select id="svcMonth" aria-label="Month">${months.map(x=>`<option value="${x}" ${x===month?'selected':''}>${monthName(x)}</option>`).join('')}</select></div>
+    ${serviceTable(list,['Paid on',d=>(paid[d]?dShort(paid[d]):'<span class="mut">-</span>')+(DATA[d]&&paid[d]&&ku[d]!==paid[d]?`<span class="under">Komuter Utara ${ku[d]?dShort(ku[d]):'not paid yet'}</span>`:'')],d=>paid[d]?`<button type="button" class="link" data-pay="${paid[d]}">${dRow(d)}</button>`:dRow(d),d=>paid[d]===curPay())}</section>`;
+}
+function wireSettle(){const a=$('#toAdvice'),s=$('#svcMonth');if(a)a.onclick=showAdvice;if(s)s.onchange=()=>{UI.month=s.value;render()};wirePay()}
 
-/* ===== Komuter, day by day ===== */
+/* ===== Komuter Utara, day by day ===== */
 function defaultRange(){const ds=allDates();if(!ds.length)return{from:todayISO(),to:todayISO()};return{from:ds[0],to:ds[ds.length-1]}}
 const less=n=>n?money(n):'-';
 const dayTable=(list,z,flag)=>`<div class="scrollx"><table class="rows"><thead><tr><th class="l">Date</th><th>Collection (RM)</th><th>ePayment charge</th><th>Revenue share</th><th>Refund</th><th>Payable</th>${flag?'<th class="l"></th>':''}</tr></thead><tbody>
@@ -239,7 +324,7 @@ const dayTable=(list,z,flag)=>`<div class="scrollx"><table class="rows"><thead><
   <tfoot><tr><td class="l t">Total</td><td class="m" data-l="Collection">${fmt(z.col)}</td><td class="h">${less(z.ep)}</td><td class="h">${less(z.rs)}</td><td class="h">${less(z.rf)}</td><td class="a">${money(z.pay)}</td>${flag?'<td class="h"></td>':`<td class="s only-s">${less(charges(z))}</td>`}</tr></tfoot></table></div>`;
 function dashHtml(){
   const ds=allDates();
-  if(!ds.length)return head('Komuter daily',`${esc(LINE_NAME)}, payable to ${esc(PAYEE)}`,UI.session?importBtn:'')+noDataHtml('No daily figures yet','Import the KOMUTER UTARA PAYMENT workbook to fill them in.');
+  if(!ds.length)return head(LINE_NAME,`Daily figures, payable to ${esc(PAYEE)}`,UI.session?importBtn:'')+noDataHtml('No daily figures yet','Import the KOMUTER UTARA PAYMENT workbook to fill them in.');
   const dr=defaultRange();
   if(UI.from===null)UI.from=dr.from;if(UI.to===null)UI.to=dr.to;
   if(UI.day===null)UI.day=ds[ds.length-1];
@@ -252,7 +337,7 @@ function dashHtml(){
     ?`<span class="stepper"><button type="button" class="btn btn-icon" id="dPrev" aria-label="Day before" ${UI.day===ds[0]?'disabled':''}>${ICONS.prev}</button><input type="date" class="date-input" id="dDay" aria-label="Date" value="${UI.day}" min="${ds[0]}" max="${ds[ds.length-1]}"><button type="button" class="btn btn-icon" id="dNext" aria-label="Day after" ${UI.day===ds[ds.length-1]?'disabled':''}>${ICONS.next}</button></span>`
     :`<select id="dMonth" aria-label="Period"><option value="all" ${from===dr.from&&to===dr.to?'selected':''}>All dates</option>${months.map(m=>`<option value="${m}" ${m===month?'selected':''}>${monthName(m)}</option>`).join('')}${month||(from===dr.from&&to===dr.to)?'':'<option value="" selected>Chosen dates</option>'}</select>
       <span class="range"><input type="date" class="date-input" id="dFrom" aria-label="From" value="${UI.from}"><span class="mut">to</span><input type="date" class="date-input" id="dTo" aria-label="To" value="${UI.to}"></span>`;
-  return head('Komuter daily',`${esc(LINE_NAME)}, ${single?dLong(from):dRange(from,to)}`,`${importBtn}<button type="button" class="btn btn-primary" id="toInv" ${inRange.length?'':'disabled'}>Payable statement</button>`)+
+  return head(LINE_NAME,`Daily figures, ${single?dLong(from):dRange(from,to)}`,`${importBtn}<button type="button" class="btn btn-primary" id="toInv" ${inRange.length?'':'disabled'}>Payable statement</button>`)+
   `<div class="filters">${seg('data-mode','Period',[['range','Period'],['day','One day']],single?'day':'range')}${control}</div>
   ${stripHtml([{label:'Collection',value:z.col},{label:'Charges and refunds',value:c,sign:c>0?'+':'−'}],{label:'Payable',value:z.pay})}
   ${near.length?`<section class="block"><div class="block-head"><h2>Payable by day</h2></div>${barsHtml(near.map(d=>({day:d,value:payable(DATA[d])})),{label:'Payable by day',selected:single?from:null})}</section>`:''}
@@ -278,8 +363,8 @@ function wireDash(){
 
 /* ===== Import ===== */
 function upHtml(){
-  return head('Import Excel','The KOMUTER UTARA PAYMENT workbook. Every sheet is read, and days already here are updated.','<button type="button" class="btn" data-go="komuter">Back to Komuter daily</button>')+
-  `<div id="prev"></div><label class="dropzone" id="drop">${ICONS.upload}<b>Drop the Excel file here, or choose it</b><span class="mut">Reads collection, ePayment charge, revenue share and refund for each day. You check the totals before anything is saved.</span><input type="file" id="fileIn" accept=".xlsx,.xls" class="sr"></label>`;
+  return head('Import Excel','The KTMB maintenance fees workbook fills in all five services. The KOMUTER UTARA PAYMENT workbook fills in Komuter Utara only.','<button type="button" class="btn" data-go="dash">Back to payment</button>')+
+  `<div id="prev"></div><label class="dropzone" id="drop">${ICONS.upload}<b>Drop the Excel file here, or choose it</b><span class="mut">Days already here are updated. You check the totals before anything is saved.</span><input type="file" id="fileIn" accept=".xlsx,.xls" class="sr"></label>`;
 }
 function wireUp(){
   const drop=$('#drop'),inp=$('#fileIn');
@@ -291,9 +376,11 @@ function wireUp(){
 async function doFile(f){
   try{await loadXLSX()}catch(e){return toast(e.message,5000)}
   let wb;try{wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true})}catch(e){return toast('Could not read the file.',5000)}
+  let pay;try{pay=parsePayment(wb)}catch(e){return toast(e.message,9000)}
+  if(pay)return stagePayment(f,pay);
   const{rows}=parseWorkbook(wb);
   const keys=Object.keys(rows).sort();
-  if(!keys.length)return toast('No daily figures found. The file needs Transaction Date and Collection columns.',6000);
+  if(!keys.length)return toast('No KTM figures found. Use the KTMB maintenance fees workbook, or the KOMUTER UTARA PAYMENT workbook.',6000);
   UI.staged=rows;
   const z={col:0,ep:0,rs:0,rf:0,pay:0};for(const k of keys){const r=rows[k];z.col=r2(z.col+r.col);z.ep=r2(z.ep+r.ep);z.rs=r2(z.rs+r.rs);z.rf=r2(z.rf+r.rf);z.pay=r2(z.pay+payable(r))}
   const existing=keys.filter(k=>DATA[k]).length;
@@ -307,9 +394,58 @@ async function doFile(f){
   $('#saveStaged').onclick=async()=>{
     const b=$('#saveStaged');b.disabled=true;b.textContent='Saving…';
     const ks=Object.keys(UI.staged).sort();for(const k of ks){DATA[k]=UI.staged[k];DIRTY.add(k)}persistLocal();
-    if(sb&&UI.session){const r=await cloudPush(ks);toast(r.ok?`${r.saved} ${r.saved>1?'days':'day'} saved.`:'Kept on this device, but not everything was saved. Try again later.',4500)}
-    else toast('Kept on this device only. Open KTM inside GoStatement to save it for everyone.',6000);
-    UI.staged=null;UI.mode='range';UI.from=ks[0];UI.to=ks[ks.length-1];go('komuter');
+    if(sb&&UI.session){const r=await cloudPush(ks);toast(r.ok?`${r.saved} ${r.saved>1?'days':'day'} saved.`:'Kept on this device, but not everything was saved. Import the file again to retry.',4500)}
+    else toast('Kept on this device only. Open KTM inside GoStatement and import the file again to save it for everyone.',6000);
+    UI.staged=null;UI.invFrom=UI.invTo=null;UI.mode='range';UI.from=ks[0];UI.to=ks[ks.length-1];go('komuter');
+  };
+}
+
+/* what saving a payment does to the figures already here */
+function payPlan(p){
+  const known=SETTLE.filter(r=>r.pay_date).sort((a,b)=>a.pay_date<b.pay_date?-1:1),last=k=>(known.filter(r=>r[k]).pop()||{})[k];
+  const extra={};for(const k of['account_no','bank_code'])if(last(k))extra[k]=last(k);
+  const refOf=d=>`KTMTENG-${d.slice(2).replace(/-/g,'')}`,key=r=>r.ref+'|'+r.line,old=new Map(SETTLE.map(r=>[key(r),r]));
+  const rows=p.days.flatMap(t=>Object.keys(t.net).map(l=>({ref:refOf(t.day),line:l,line_label:lineName(l),pay_date:p.pay,payee:last('payee')||PAYEE,...extra,amount:t.net[l],period_label:monthName(t.day.slice(0,7)).replace(/^(...)\S*/,(_,a)=>a.toUpperCase()),source:'app'})));
+  const now=new Set(rows.map(key)),gone=SETTLE.filter(r=>r.pay_date===p.pay&&!now.has(key(r)));
+  const moved=rows.filter(r=>{const o=old.get(key(r));return o&&o.pay_date&&o.pay_date!==p.pay}),changed=rows.filter(r=>{const o=old.get(key(r));return o&&r2(o.amount)!==r2(r.amount)});
+  // the daily figures only take a day whose parts add up and which says what is already here: one payment can hold several days
+  const part=(t,k)=>(t[k]||{})[LINE]||0,ku=p.days.filter(t=>t.col&&LINE in t.col&&LINE in t.net).map(t=>({day:t.day,net:t.net[LINE],row:{col:part(t,'col'),ep:part(t,'ep'),rs:part(t,'rs'),rf:part(t,'rf')}}));
+  const fits=x=>payable(x.row)===r2(x.net)&&(!DATA[x.day]||payable(DATA[x.day])===r2(x.net));
+  return{rows,refOf,gone,moved,changed,old:r=>old.get(key(r)),daily:ku.filter(fits),kept:ku.filter(x=>!fits(x))};
+}
+function stagePayment(f,p){
+  if(UI.session&&!UI.synced)return toast('The payments already saved could not be loaded, so this one cannot be checked against them. Reload the page, then import it again.',9000);
+  const plan=payPlan(p),{rows,refOf,gone,moved,changed}=plan,have=new Set(SETTLE.map(r=>r.ref)),dayList=l=>[...new Set(l.map(saleDay))].sort().map(d=>dRow(d)).join(', ');
+  const alters=[
+    gone.length&&`Not in this workbook, so taken out of the payment: ${dayList(gone)}, RM ${fmt(gone.reduce((s,r)=>s+ +r.amount,0))} in all.`,
+    moved.length&&`Moved here from the payment of ${[...new Set(moved.map(r=>dShort(plan.old(r).pay_date)))].join(', ')}: ${dayList(moved)}.`,
+    ...changed.map(r=>`${lineName(r.line)}, ${dRow(saleDay(r))}: RM ${fmt(+plan.old(r).amount)} becomes RM ${fmt(r.amount)}.`)].filter(Boolean);
+  const keeps=plan.kept.map(x=>DATA[x.day]?`Komuter Utara, ${dRow(x.day)}: the daily figure stays at RM ${fmt(payable(DATA[x.day]))}. This payment has RM ${fmt(x.net)}.`:`Komuter Utara, ${dRow(x.day)}: not added to the daily figures, because its parts add up to RM ${fmt(payable(x.row))} and not RM ${fmt(x.net)}.`);
+  const list=(t,l)=>l.length?`<div class="note${t[0]==='T'?' bad':''}" style="margin-bottom:18px"><b>${t}</b><ul>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
+  $('#drop').hidden=true;
+  $('#prev').innerHTML=`<div class="block-head"><div><h2>Check before saving</h2><p>${esc(f.name)}, payment on ${dLong(p.pay)}</p></div></div>
+    <dl class="figures"><div><dt>Sales days</dt><dd>${p.days.length}</dd></div><div><dt>Services</dt><dd>${new Set(rows.map(r=>r.line)).size}</dd></div><div><dt>Total payment</dt><dd>RM ${money(p.total)}</dd></div></dl>
+    ${UI.session?'':'<p class="note bad" style="margin-bottom:18px"><b>You are not signed in.</b> Open KTM inside GoStatement to save a payment.</p>'}
+    ${list('This changes figures already saved',alters)}${list('Daily figures',keeps)}
+    <div class="day-acts" style="margin:0 0 24px"><button type="button" class="btn btn-primary" id="savePay" ${UI.session?'':'disabled'}>Save payment</button><button type="button" class="btn" id="cancelPay">Cancel</button></div>
+    ${serviceTable(p.days.map(t=>[t.day,t.net]),['',d=>have.has(refOf(d))?'<span class="pill pill-warn">Update</span>':'<span class="pill pill-good">New</span>'])}`;
+  $('#cancelPay').onclick=()=>render();
+  $('#savePay').onclick=async()=>{
+    if(alters.length&&!await confirmBox({title:'Replace the saved figures?',text:`The payment of ${dShort(p.pay)} will match this workbook: RM ${fmt(p.total)}.`,ok:'Replace',danger:true}))return;
+    const b=$('#savePay'),fail=m=>{b.disabled=false;b.textContent='Save payment';toast(m,8000)};b.disabled=true;b.textContent='Saving…';
+    // daily figures first, so a payment is never saved without them
+    if(plan.daily.length){
+      const days=plan.daily.map(x=>x.day);
+      for(const x of plan.daily){DATA[x.day]=x.row;DIRTY.add(x.day)}
+      if(!(await cloudPush(days)).ok){days.forEach(d=>DIRTY.delete(d));await cloudPull();return fail('Nothing was saved. The Komuter Utara daily figures could not be written. Try again.')}
+    }
+    const{data,error}=await sb.from('ktm_settlement').upsert(rows,{onConflict:'ref,line'}).select('ref');
+    if(error||data.length<rows.length)return fail('Could not save the payment: '+(error?error.message:'your account may not be allowed to edit it.'));
+    for(const ref of new Set(gone.map(r=>r.ref))){const{error}=await sb.from('ktm_settlement').delete().eq('ref',ref).in('line',gone.filter(r=>r.ref===ref).map(r=>r.line));if(error)console.error(error)}
+    await pullAll();
+    const off=!UI.synced||settleTotal(p.pay)!==p.total;
+    toast(off?`Saved, but the payment here does not read RM ${fmt(p.total)}. Reload the page, then import the workbook again.`:'Payment saved.',off?9000:undefined);
+    UI.pay=p.pay;UI.month=UI.day=UI.from=UI.to=UI.invFrom=UI.invTo=null;go('dash');
   };
 }
 
@@ -320,13 +456,13 @@ function invPickHtml(){
   if(ds.length){if(!UI.invFrom)UI.invFrom=ds[0];if(!UI.invTo)UI.invTo=ds[ds.length-1]}
   const z=ds.length?sumRange(UI.invFrom,UI.invTo):null;
   return head('Statements',`Payable to ${esc(PAYEE)}`)+
-  `<section class="box" style="max-width:860px"><div class="block-head"><div><h2>Payment advice</h2><p>${rows.length?`All ${rows.length} lines on one page, reference ${esc(m.ref)}`:'No payment loaded yet'}</p></div>${rows.length?`<b class="h2">RM ${fmt(settleTotal())}</b>`:''}</div>
-    <div class="day-acts" style="margin-top:4px"><button type="button" class="btn btn-primary" id="genAdvice" ${rows.length?'':'disabled'}>Open payment advice</button></div></section>
-  <section class="box" style="max-width:860px;margin-top:18px"><div class="block-head"><div><h2>Komuter payable statement</h2><p>${ds.length?`${z.days} ${z.days===1?'day':'days'}, with the daily breakdown`:'No daily figures yet'}</p></div>${z?`<b class="h2">RM ${money(z.pay)}</b>`:''}</div>
+  `<section class="box" style="max-width:860px"><div class="block-head"><div><h2>Payment advice</h2><p>${rows.length?`${rows.length} services on one page, reference ${esc(m.ref)}`:'No payment loaded yet'}</p></div>${rows.length?`<b class="h2">RM ${fmt(settleTotal())}</b>`:''}</div>
+    <div class="day-acts" style="margin-top:4px">${paySelect()}<button type="button" class="btn btn-primary" id="genAdvice" ${rows.length?'':'disabled'}>Open payment advice</button></div></section>
+  <section class="box" style="max-width:860px;margin-top:18px"><div class="block-head"><div><h2>Komuter Utara payable statement</h2><p>${ds.length?`${z.days} ${z.days===1?'day':'days'}, with the daily breakdown`:'No daily figures yet'}</p></div>${z?`<b class="h2">RM ${money(z.pay)}</b>`:''}</div>
     ${ds.length?`<div class="filters" style="margin-bottom:0"><span class="range"><input type="date" class="date-input" id="iFrom" aria-label="From" value="${UI.invFrom}" min="${ds[0]}" max="${ds[ds.length-1]}"><span class="mut">to</span><input type="date" class="date-input" id="iTo" aria-label="To" value="${UI.invTo}" min="${ds[0]}" max="${ds[ds.length-1]}"></span><button type="button" class="btn btn-primary" id="genInv" ${z.days?'':'disabled'}>Open statement</button></div>`:importBtn}</section>`;
 }
 function wireInv(){
-  const a=$('#genAdvice');if(a)a.onclick=showAdvice;
+  const a=$('#genAdvice');if(a)a.onclick=showAdvice;wirePay();
   const f=$('#iFrom'),t=$('#iTo');
   if(f)f.onchange=()=>{if(f.value){UI.invFrom=f.value;render()}};
   if(t)t.onchange=()=>{if(t.value){UI.invTo=t.value;render()}};
@@ -338,27 +474,27 @@ function showDoc(html,meta){
   $('#btnPrint').onclick=()=>window.print();
   $('#btnBack').onclick=()=>render();$('#btnBack').focus();
 }
-/* Payment advice — one settlement document covering all KTM lines (the bank-in) */
+/* Payment advice — one document covering every service in the payment */
 function showAdvice(){
   const rows=settleRows(),tot=settleTotal(),m=settleMeta();
   if(!rows.length)return toast('No payment loaded yet.');
   const n=new Date(),dt=`${dmy(todayISO())} ${pad(n.getHours())}:${pad(n.getMinutes())}`;
-  const no=`KTM-ADV-${esc(m.ref)}`;
+  const no=`KTM-ADV-${m.ref.replace(' to ','-')}`;
   const html=`<section class="inv">
    <div class="hd"><img src="../nss-logo.png" alt="NSS IT Solution" onerror="this.style.display='none'"><div class="co" style="flex:1"><div class="nm">NSS IT SOLUTION SDN BHD <small>(964550-P)</small></div><div>UNIT 11-G-01, CORPORATE PARK, STAR CENTRAL, LINGKARAN CYBER POINT TIMUR, CYBER 12, 63000 CYBERJAYA, SELANGOR.</div><div>TIN No : C22697483090 &nbsp; Reg. No : 201101036416</div></div><div class="ein">PAYMENT<br>ADVICE</div></div>
    <div class="blk"><div class="kv">${[['Pay To',`<b>${esc(m.payee)}</b>`],['Bank A/C',esc(m.account||'—')],['Bank Code',esc(m.bank||'—')]].map(([k,v])=>`<span>${k}</span><span>:</span><span>${v}</span>`).join('')}</div>
-    <div class="kv rv">${[['Advice No.',esc(no)],['Payment Ref',esc(m.ref)],['Pay Date',m.pay_date?dmy(m.pay_date):'—'],['Period',esc(m.period||'—')],['Currency','MYR']].map(([k,v])=>`<span>${k}</span><span>:</span><span>${v}</span>`).join('')}</div></div>
-   <h3>SETTLEMENT BY LINE</h3>
+    <div class="kv rv">${[['Advice No.',esc(no)],['Payment Ref',esc(m.ref)],['Pay Date',m.pay_date?dmy(m.pay_date):'—'],['Sales Date',m.from?dmy(m.from)+(m.to===m.from?'':' – '+dmy(m.to)):'—'],['Period',esc(m.period||'—')],['Currency','MYR']].map(([k,v])=>`<span>${k}</span><span>:</span><span>${v}</span>`).join('')}</div></div>
+   <h3>SETTLEMENT BY SERVICE</h3>
    <table class="st">
-     ${rows.map(r=>`<tr><td>${esc(r.line_label||r.line)} <span style="color:#777">(${esc(r.line)})</span></td><td>${fmt(+r.amount||0)}</td></tr>`).join('')}
+     ${rows.map(r=>`<tr><td>${esc(r.line_label||r.line)} <span style="color:#777">(${esc(r.line.replace(/_/g,' '))})</span></td><td>${fmt(r.amount)}</td></tr>`).join('')}
      <tr class="g"><td>TOTAL PAYMENT TO ${esc(m.payee)}</td><td>${fmt(tot)}</td></tr>
    </table>
    <div class="big"><div class="w">${esc(words(tot))}</div><table><tr><td>TOTAL (RM)</td><td class="b">${fmt(tot)}</td></tr></table></div>
-   <div class="note" style="margin-top:10px"><b>Payment advice.</b> Settlement of KTM ticket revenue payable to ${esc(m.payee)} for ${esc(m.period||'the period')}, remitted as reference ${esc(m.ref)}. Komuter line is detailed in a separate daily statement.</div>
+   <div class="note" style="margin-top:10px"><b>Payment advice.</b> Settlement of KTM ticket revenue payable to ${esc(m.payee)} for ${esc(m.period||'the period')}, remitted as reference ${esc(m.ref)}.${rows.some(r=>r.line===LINE)?' Komuter Utara is detailed in a separate daily statement.':''}</div>
    <div class="foot"><div class="sig">Prepared by (NSS IT Solution)</div><div class="sig">Received / Confirmed (${esc(m.payee)})</div></div>
    <div class="pg">${esc(no)}</div>
   </section>`;
-  showDoc(html,`${esc(m.ref)}, RM ${fmt(tot)}, ${rows.length} lines`);
+  showDoc(html,`${esc(m.ref)}, RM ${fmt(tot)}, ${rows.length} services`);
 }
 function stmtNo(from,to){const c=s=>s.replace(/-/g,'');return `KTM-KU-${c(from)}${from===to?'':'-'+c(to)}`}
 function showStatement(from,to){
@@ -398,9 +534,12 @@ function showStatement(from,to){
   if(!sb)UI.loaded=true;
   render();
   if(!sb)return;
-  sb.auth.getSession().then(async({data})=>{UI.session=data.session;if(UI.session){await cloudPull();await cloudPullSettle()}UI.loaded=true;render()});
+  sb.auth.getSession().then(async({data})=>{UI.session=data.session;if(UI.session)await pullAll();UI.loaded=true;render()});
   // deferred: supabase-js holds its auth lock while this callback runs, so a query awaited inside it never returns
-  sb.auth.onAuthStateChange((ev,s)=>{if(ev==='INITIAL_SESSION'||ev==='TOKEN_REFRESHED')return;UI.session=s;setTimeout(async()=>{if(s){await cloudPull();await cloudPullSettle()}UI.loaded=true;render()})});
+  sb.auth.onAuthStateChange((ev,s)=>{if(ev==='INITIAL_SESSION'||ev==='TOKEN_REFRESHED')return;
+    // coming back to the tab reports the same sign-in again, and a render would close an open statement or import
+    const same=s&&UI.session&&s.user.id===UI.session.user.id;UI.session=s;if(same)return;
+    setTimeout(async()=>{if(s)await pullAll();UI.loaded=true;render()})});
 })();
 
 /* ---------- self-check (payable maths + parser) — ?selftest=1 ---------- */
@@ -411,10 +550,33 @@ if(QS.get('selftest')==='1'){
     DATA={'2026-11-16':{col:2000,ep:-20.25,rs:0,rf:0},'2026-11-30':{col:1000,ep:-10.5,rs:0,rf:0}};
     const s=sumRange('2026-11-01','2026-11-30');DATA=bak;return s})();
   console.assert(z.pay===2969.25&&r2(z.col)===3000&&r2(z.ep)===-30.75,'sumRange',JSON.stringify(z));
-  const sbak=SETTLE;SETTLE=[{line:'ETS',amount:1000.1},{line:'INTERCITY',amount:200.2},{line:'OTHERS',amount:300.3},{line:'KOMUTER',amount:400.4}];
-  console.assert(settleTotal()===1901,'settleTotal',settleTotal());
-  console.assert(settleRows().map(r=>r.line).join()==='ETS,INTERCITY,OTHERS,KOMUTER','settleRows order',settleRows().map(r=>r.line));
-  SETTLE=sbak;
+  const sbak=SETTLE,dbak=DATA,pbak=UI.pay;UI.pay=null;
+  const five=(ref,pay,k)=>['KOMUTER_UTARA','OTHERS','ETS','KOMUTER','INTERCITY'].map((line,i)=>({ref,line,pay_date:pay,amount:k*(i+1)+.1}));
+  SETTLE=[...five('T-260102','2026-01-05',100),...five('T-260103','2026-01-05',10),{ref:'T-260101',line:'ETS',pay_date:'2026-01-02',amount:7}];
+  console.assert(settleRows().map(r=>r.line).join()===LINE_ORDER.join()&&LINE_ORDER.length===5,'five services in order',settleRows().map(r=>r.line));
+  console.assert(settleTotal()===1651,'one payment, two sales days',settleTotal());
+  console.assert(settleTotal('2026-01-02')===7,'payments are not mixed',settleTotal('2026-01-02'));
+  SETTLE.push({ref:'T-260103',line:'NEW_LINE',pay_date:'2026-01-05',amount:1});
+  console.assert(settleRows().pop().line==='NEW_LINE'&&settleTotal()===1652,'an unknown service is shown, not dropped',settleTotal());
+  DATA={'2026-01-03':{col:50,ep:-1,rs:0,rf:0}};
+  console.assert(serviceDays()['2026-01-03'].KOMUTER_UTARA===49&&serviceDays()['2026-01-02'].KOMUTER_UTARA===100.1,'Komuter Utara is counted once a day');
+  DATA={'2026-01-01':{col:10,ep:0,rs:0,rf:0},'2026-01-02':{col:20,ep:0,rs:0,rf:0},'2026-01-03':{col:5,ep:0,rs:0,rf:0}};
+  SETTLE=[{ref:'KTMTENG-260102',line:LINE,pay_date:'2026-01-05',amount:30,account_no:'1'},{ref:'KTMTENG-260102',line:'ETS',pay_date:'2026-01-05',amount:7},{ref:'KTMTENG-260101',line:'ETS',pay_date:'2026-01-02',amount:7}];
+  console.assert(kuPaid()['2026-01-01']==='2026-01-05'&&!kuPaid()['2026-01-03'],'a payment for several days covers each of them',JSON.stringify(kuPaid()));
+  const pp=payPlan({pay:'2026-01-05',total:28,days:[{day:'2026-01-02',net:{[LINE]:20},col:{[LINE]:20}},{day:'2026-01-03',net:{[LINE]:8},col:{[LINE]:8}}]});
+  console.assert(pp.gone.length===1&&pp.gone[0].line==='ETS'&&pp.changed.length===1&&!pp.moved.length,'leftover and changed rows are found',JSON.stringify(pp));
+  console.assert(pp.daily.length===1&&pp.kept[0].day==='2026-01-03'&&pp.rows[0].account_no==='1'&&!('bank_code' in pp.rows[0]),'a different daily figure is kept',JSON.stringify(pp));
+  SETTLE=sbak;DATA=dbak;UI.pay=pbak;
+  loadXLSX().then(()=>{
+    const day=(d,net)=>[['SALES '+d],['Total Payable Amount','ETS (RM)','Intercity (RM)','Others (RM)','Komuter (RM)','Komuter  Utara (RM)','TOTAL (RM)'],['Total Collection By NSSIT',1,2,3,4,50,60],['ePayment Charges ',0,0,0,0,-1,-1],['TOTAL PAYABLE (net)',...net]];
+    const wb=(...rows)=>({SheetNames:['P'],Sheets:{P:XLSX.utils.aoa_to_sheet(rows.map(r=>[null,...r]))}});
+    const p=parsePayment(wb(...day('03/01/2026',[1,2,3,4,49,59]),...day('04/01/2026',[1,1,1,1,1,5]),['TOTAL PAYMENT TO X (05/01/2026)',null,64]));
+    console.assert(p.pay==='2026-01-05'&&p.days.length===2&&p.days[0].day==='2026-01-03'&&p.days[0].net.KOMUTER_UTARA===49&&p.days[0].ep.KOMUTER_UTARA===-1&&!('TOTAL' in p.days[0].net),'payment workbook',JSON.stringify(p));
+    const fails=(...r)=>{try{parsePayment(wb(...r));return false}catch(e){return true}};
+    console.assert(fails(...day('03/01/2026',[1,2,3,4,49,60]),['TOTAL PAYMENT TO X (05/01/2026)',60]),'a day that does not add up is refused');
+    console.assert(fails(...day('03/01/2026',[1,2,3,4,49,59]),['TOTAL PAYMENT TO X (05/01/2026)',58]),'a payment that does not add up is refused');
+    console.log('KTM import self-check done');
+  });
   console.log('KTM self-check done');
 }
 </script>

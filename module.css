@@ -20,14 +20,23 @@ body.ktm{--bus:var(--rail)}
 .mstat i.bad{background:var(--bad)}
 body:not(.embed) #mhead .tabs{order:3;flex:1 0 100%}
 body.embed #mhead .logo-lock{display:none}
+/* Inside the portal the tabs are the second row of the dark bar above them. */
+body.embed #mhead{--ink:var(--side-ink);--ink-soft:var(--side-soft);--surface-2:var(--side-2);--good:#5fd39a;color:var(--side-ink);background:var(--side);max-width:none;padding:0 max(40px,calc((100% - 1480px)/2))}
+body.embed #mhead::before{content:"";flex:0 0 100%;height:1px;background:var(--side-line)}
+body.embed .tabs{position:relative;padding:8px 0;margin-left:-12px;border:0;border-radius:0;background:none;gap:0}
+body.embed .tabs button{display:flex;align-items:center;gap:9px;min-height:36px;padding:0 12px;border-radius:12px;margin-right:clamp(6px,1.6vw,30px);position:relative}
+body.embed .tabs button::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid var(--stop)}
+body.embed .tabs button:not(:last-child)::after{content:"";position:absolute;left:100%;top:50%;width:clamp(6px,1.6vw,30px);height:2px;margin-top:-1px;background:var(--stop);opacity:.55}
+body.embed .tabs button[aria-current=page]::before{background:var(--lime-ink);border-color:var(--lime-ink)}
+body.embed.ferry{--stop:#3cc4ba}
+body.embed.ktm{--stop:#ff8078}
+body.embed .mstat{min-height:52px}
 
 /* ---------- Choice between two to four views ---------- */
-.seg{display:inline-flex;border:1px solid var(--border-strong);border-radius:var(--radius-s);background:var(--field);padding:3px;gap:2px}
-.seg button{min-height:34px;padding:0 14px;border:0;border-radius:6px;background:none;font-weight:600;font-size:14px;color:var(--ink-soft);white-space:nowrap}
-.seg button:hover{color:var(--ink)}
-.seg button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}
 .stepper{display:inline-grid;grid-template-columns:42px minmax(0,auto) 42px;gap:6px}
 .stepper .btn-icon{width:auto}
+.svc tr.on td{background:var(--surface-2)}
+.svc tr.on td:first-child{box-shadow:inset 3px 0 var(--lime-line)}
 
 /* ---------- Bars, one per day ---------- */
 .bars{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;position:relative}

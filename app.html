@@ -21,14 +21,20 @@
 
 <!-- ===================== LOGIN ===================== -->
 <div id="login-screen">
-  <div id="login-brand"><p>Every ticket sold, settled to the sen.</p><figure class="shot"><img src="./img/app.webp" width="1440" height="900" alt=""></figure></div>
-  <div id="login-side">
-    <header>
-      <a class="logo-lock" href="index.html"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M36.2 12.6A17 17 0 1 0 41 24L31 24" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>GoStatement</a>
-      <button type="button" class="theme-toggle"></button>
-    </header>
-    <div id="login-form-wrap"></div>
+  <header>
+    <a class="logo-lock" href="index.html"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M36.2 12.6A17 17 0 1 0 41 24L31 24" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>GoStatement</a>
     <a href="index.html" id="back-home-btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Back to home</a>
+    <button type="button" class="theme-toggle"></button>
+  </header>
+  <p id="login-line">Every ticket sold, settled to the sen.</p>
+  <!-- One strip of four tickets: the first is the form, the rest are what the portal settles. -->
+  <div id="login-strip">
+    <div id="login-form-wrap"></div>
+    <ul id="login-stubs">
+      <li class="bus"><img src="./img/ticket-bus.webp" width="640" height="1255" alt=""><span>Bus<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="2.5"/><path d="M4 11h16M8 18v2.5M16 18v2.5"/></svg></span></li>
+      <li class="ferry"><img src="./img/ticket-ferry.webp" width="640" height="1255" alt=""><span>Ferry<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20c1.7 1 3.3 1 5 0s3.300-1 5 0 3.300 1 5 0 3.300-1 5 0"/><path d="M4.500 16 6 10.500h12l1.500 5.500M8.500 10.500V7h7v3.500"/></svg></span></li>
+      <li class="ktm"><img src="./img/ticket-ktm.webp" width="640" height="1263" alt=""><span>KTM<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="13" rx="2.5"/><path d="M5 11h14M9 17l-2 3M15 17l2 3"/></svg></span></li>
+    </ul>
   </div>
 </div>
 
@@ -747,7 +753,7 @@ async function cloudLoadEntries(){
         sales: Number(e.sales), stdCharge: Number(e.std_charge), manualCharge: Number(e.manual_charge),
         undersales: Number(e.undersales), final: Number(e.final_amount),
         status: e.status, items: e.items || {}, adjustments: e.adjustments || [],
-        note: e.note || '', updatedAt: e.entry_date
+        note: e.note || '', updatedAt: e.entry_date, sentAt: e.email_sent_at || null
       };
     }
     CLOUD_LOAD.entriesLoaded = true;
@@ -767,7 +773,7 @@ async function cloudLoadEntries(){
 async function cloudLoadAll(){
   const dirOk = await cloudLoadDirectory();
   const entriesOk = await cloudLoadEntries();
-  const a = currentActor(); if(a && a.type === 'admin'){ await cloudLoadFerry(); await cloudLoadKtm(); await cloudLoadKtmSettle(); }
+  const a = currentActor(); if(a && a.type === 'admin'){ await cloudLoadFerry(); await cloudLoadKtm(); }
   return dirOk && entriesOk;
 }
 
@@ -780,7 +786,6 @@ function enterAppAndLoadEntries(){
   cloudLoadEntries().then(()=>{ if(document.getElementById('app').classList.contains('active')) renderMain(); })
     .then(()=>{ const a = currentActor(); return (a && a.type === 'admin') ? cloudLoadFerry() : false; })
     .then(ok=>{ if(ok && document.getElementById('app').classList.contains('active')) renderMain(); const a = currentActor(); return (a && a.type === 'admin') ? cloudLoadKtm() : false; })
-    .then(ok=>{ if(ok && document.getElementById('app').classList.contains('active')) renderMain(); const a = currentActor(); return (a && a.type === 'admin') ? cloudLoadKtmSettle() : false; })
     .then(ok=>{ if(ok && document.getElementById('app').classList.contains('active')) renderMain(); });
 }
 
@@ -884,6 +889,13 @@ const VIEW = {
   adjSearchType: 'ALL',
   adjDateFrom: '',
   adjDateTo: '',
+  closeDay: null,   // day on the Overview's daily close board; null = the latest day with entries
+  closeBack: null,  // terminal and dates to go back to after opening a day from it
+  closeMonth: null, // month its calendar shows; null = the month of that day
+  ledgerView: 'list', // 'list' or 'grid' (operators down, days across)
+  gridMonth: null,  // month the grid shows; null = the latest one with entries
+  picked: new Set(), // ledger rows ticked, as terminal|company|date
+  opMonth: null,    // month on the operator's payout calendar; null = the latest one
 };
 
 /* ============================================================
@@ -1595,7 +1607,7 @@ const PERMISSION_SECTIONS = [
   {key:'manualinvoice', label:'Manual invoices'},
   {key:'sendstatements', label:'Send statements'},
   {key:'ferry', label:'Ferry (Mersing, Tanjung Gemok)'},
-  {key:'ktm', label:'KTM (Komuter Utara)'},
+  {key:'ktm', label:'KTM'},
   {key:'directory', label:'Operators'},
 ];
 // Admins created before this feature existed (isSuperAdmin left undefined)
@@ -1633,7 +1645,7 @@ function navItemsFor(actor){
   ];
 }
 
-// Bus pages share one sidebar heading, drawn as stops along a line.
+// Bus pages share one menu heading, drawn as stops along a line.
 const BUS_ROUTES = ['entry','reconcile','ledger','undersales','chargestatements','manualinvoice','sendstatements'];
 function isAdminConsole(actor){ return actor.type === 'admin' && !VIEW.viewingAsOperatorId; }
 function sidebarHtml(actor){
@@ -1650,13 +1662,14 @@ function sidebarHtml(actor){
   }
   const bus = items.filter(it=>BUS_ROUTES.includes(it.route));
   const pick = r => items.filter(it=>it.route===r).map(plain).join('');
-  return `<button type="button" class="nav-search" data-find>${ICONS.search}Find anything<kbd>${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
-    ${pick('overview')}
-    ${bus.length ? `<button type="button" class="nav-item" data-go="bus">${modTag('bus')}Bus</button>
+  const inBus = BUS_ROUTES.includes(VIEW.route);
+  return `${pick('overview')}
+    ${bus.length ? `<button type="button" class="nav-item" data-go="bus"${inBus ? ' aria-current="true"' : ''}>${modTag('bus')}Bus</button>
     <ul class="stops">${bus.map(it=>`<li><button type="button" class="stop" data-go="${it.route}"${cur(it.route)}>${it.label}</button></li>`).join('')}</ul>` : ''}
     ${pick('ferry')}${pick('ktm')}
     <div class="nav-gap"></div>
-    ${pick('directory')}${pick('admins')}`;
+    ${pick('directory')}${pick('admins')}
+    <button type="button" class="nav-search" data-find>${ICONS.search}Find<kbd>${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>`;
 }
 // The one way to move between pages: keeps the menu, address bar and page in step.
 function goTo(route){
@@ -1724,6 +1737,7 @@ function logout(){
   if(__cloudChannel){ GoStatementLive.unsubscribe(__cloudChannel); __cloudChannel = null; }
   try{ sessionStorage.removeItem(VIEW_KEY); }catch(e){}
   clearSession(); VIEW.route='dashboard'; VIEW.viewingAsOperatorId=null; IMPORT_PREVIEW=null;
+  VIEW.picked.clear(); VIEW.opMonth = VIEW.closeDay = VIEW.closeMonth = VIEW.gridMonth = VIEW.closeBack = null;
   history.replaceState(null, '', location.pathname);
   closeModal(); showLogin();
 }
@@ -2081,7 +2095,7 @@ function rowDetailHtml(terminal, company, date, opts){
     undersalesRowBlockHtml(terminal, company, date),
     note ? `<p class="note"><b>Remarks.</b> ${esc(note)}</p>` : '',
   ].filter(Boolean).join('');
-  const next = { draft:[['prefinalized','Mark as pre-finalised'],['finalized','Finalise']], prefinalized:[['draft','Back to draft'],['finalized','Finalise']], finalized:[['draft','Reopen as draft']] }[status] || [];
+  const next = canSetStatus(actor) && ({ draft:[['prefinalized','Mark as pre-finalised'],['finalized','Finalise']], prefinalized:[['draft','Back to draft'],['finalized','Finalise']], finalized:[['draft','Reopen as draft']] })[status] || [];
   const canEdit = isAdmin && adminCanAccess(actor.admin, 'entry');
   return `
     <div class="day-detail">
@@ -2110,9 +2124,46 @@ function openRowDetailModal(terminal, company, date){
   document.getElementById('rowDetailClose').addEventListener('click', closeModal);
   wireDayActions(document.getElementById('modal-body'));
 }
+// Everything about one bus operator in a sheet beside the page you are on.
+function openOperatorPanel(op){
+  const admin = currentActor().admin, can = r => adminCanAccess(admin, r);
+  const rows = rowsFor(op.terminal, op.company), last = rows[rows.length-1], recent = rows.slice(-30);
+  const months = Array.from(new Set(rows.map(r=>r[1].slice(0,7)))).slice(-2).reverse();
+  const led = buildUndersalesLedger(op.terminal, op.company, null), series = operatorTrendSeries(op, recent);
+  const pill = d => { const s = getEntryStatus(op.terminal, op.company, d); return `<span class="pill ${STATUS_PILL[s]}">${STATUS_NAME[s]}</span>`; };
+  openModal(`<div class="side-head"><span class="avatar">${esc(initials(op.company))}</span><div><h3>${esc(op.company)}</h3><span class="mut">${esc(termName(op.terminal))}${op.active === false ? ', inactive' : ''}</span></div>
+      <button type="button" class="btn btn-ghost btn-icon" id="opClose" aria-label="Close">${ICONS.close}</button></div>
+    ${last ? `<div class="side-net ${op.terminal.toLowerCase()}"><span>Latest payout, ${fmtDate(last[1])}</span><b>${fmtMoney(last[6])}</b>${pill(last[1])}</div>
+    <h4>Last ${plural(recent.length,'day')} recorded</h4>${chartHtml('panelChart', series, `Net payout by day, ${fmtRange(recent[0][1], last[1])}`)}
+    <dl class="kv">${months.map(m=>`<div><dt>${monthName(m)}</dt><dd>${fmtMoney(sumRows(rows.filter(r=>r[1].startsWith(m))).final)}</dd></div>`).join('')}
+      <div><dt>All dates</dt><dd>${fmtMoney(sumRows(rows).final)}</dd></div>
+      <div><dt>${led.outstanding < -CENT ? 'Undersales credit in hand' : 'Undersales still to deduct'}</dt><dd${led.outstanding > CENT ? ' class="neg"' : ''}>${fmtAbs(led.outstanding)}</dd></div></dl>
+    <h4>Latest days</h4>
+    <ul class="days">${rows.slice(-5).reverse().map(r=>`<li><button type="button" data-panel-day="${r[1]}"><span>${fmtDate(r[1])}</span>${pill(r[1])}<b>${fmtMoney(r[6])}</b></button></li>`).join('')}</ul>`
+    : '<p class="mut">No settlements recorded yet.</p>'}
+    ${can('directory') ? `<h4>Details</h4>
+    <dl class="kv wraps"><div><dt>Statement email</dt><dd>${esc(op.notifyEmail || 'None yet')}</dd></div><div><dt>Login</dt><dd>${hasRealEmail(op) ? esc(op.email) : 'None yet'}</dd></div>
+      <div><dt>Legal name</dt><dd>${esc(op.companyName || 'None yet')}</dd></div><div><dt>Billing address</dt><dd>${esc(op.companyAddress || 'None yet')}</dd></div></dl>` : ''}
+    <div class="modal-actions">${can('directory') ? '<button type="button" class="btn" data-panel="info">Edit details</button><button type="button" class="btn" data-panel="view">View as operator</button>' : ''}
+      ${can('ledger') ? '<button type="button" class="btn" data-panel="ledger">Open in ledger</button>' : ''}${last && (can('directory') || can('ledger')) ? `<button type="button" class="btn btn-primary" data-panel="statement">${ICONS.download}Statement</button>` : ''}</div>`, 'side');
+  const body = document.getElementById('modal-body'), chart = document.getElementById('panelChart');
+  if(chart) drawLineChart(chart, series);
+  document.getElementById('opClose').addEventListener('click', closeModal);
+  body.querySelectorAll('[data-panel-day]').forEach(b=> b.addEventListener('click', ()=> openRowDetailModal(op.terminal, op.company, b.dataset.panelDay)));
+  body.querySelectorAll('[data-panel]').forEach(b=> b.addEventListener('click', ()=>{
+    const k = b.dataset.panel;
+    if(k === 'statement'){ openGenerateStatementModal(op); return; }
+    if(k === 'info'){ openOperatorInfoModal(op); return; }
+    closeModal();
+    if(k === 'view'){ VIEW.viewingAsOperatorId = op.id; VIEW.opMonth = null; VIEW.route = 'dashboard'; renderShell(); }
+    if(k === 'ledger'){ VIEW.adminTerminal = op.terminal; VIEW.ledgerSearch = op.company; VIEW.ledgerStatus = 'all'; VIEW.ledgerView = 'list'; VIEW.ledgerOpen = null; goTo('ledger'); }
+  }));
+}
+const canSetStatus = a => a.type === 'admin' && ['ledger','reconcile'].some(r=>adminCanAccess(a.admin, r));
 function wireDayActions(root){
   root.querySelectorAll('[data-day-status]').forEach(b=> b.addEventListener('click', e=>{
     e.stopPropagation();
+    if(!canSetStatus(currentActor())) return;
     const [terminal, company, date] = splitDayKey(b.dataset.day);
     const s = b.dataset.dayStatus;
     if(document.getElementById('modal-backdrop').classList.contains('active')) closeModal();
@@ -2634,11 +2685,11 @@ function buildTerminalStatementPdf(terminal, from, to, detailLevel){
     columns, rows: tableRows, totalRows, footNote: '',
   });
 }
-async function generateStatementFor(terminal, op, detailLevel){
+async function generateStatementFor(terminal, op, detailLevel, period){
   detailLevel = detailLevel || 'detailed';
   const r = rangeForTerminal(terminal);
-  const from = VIEW.rangeMode==='custom' ? (VIEW.customFrom||r.from) : r.from;
-  const to = VIEW.rangeMode==='custom' ? (VIEW.customTo||r.to) : r.to;
+  const from = period ? period.from : VIEW.rangeMode==='custom' ? (VIEW.customFrom||r.from) : r.from;
+  const to = period ? period.to : VIEW.rangeMode==='custom' ? (VIEW.customTo||r.to) : r.to;
   const pdfBytes = buildOperatorStatementPdf(terminal, op, from, to, detailLevel);
   const suffix = detailLevel==='summary' ? '-summary' : '';
   await saveViaDownloads(pdfBytes, `statement-${op.company}-${to}${suffix}.pdf`);
@@ -2731,35 +2782,46 @@ function operatorDashboardHtml(op){
   }
   const series = operatorTrendSeries(op, rows);
   const weekly = !!series[0].weekly;
-  const recent = rows.slice(-7).reverse();
+  const latest = allRows[allRows.length-1];
+  const months = Array.from(new Set(allRows.map(x=>x[1].slice(0,7)))).reverse(), byDay = new Map(allRows.map(x=>[x[1], x]));
+  const month = VIEW.opMonth && VIEW.opMonth <= months[0] && VIEW.opMonth >= months[months.length-1] ? VIEW.opMonth : months[0], state = d => getEntryStatus(op.terminal, op.company, d);
+  const line = (label, v) => `<div><dt>${label}</dt><dd>${lgNum(v)}</dd></div>`;
+  const other = latest ? round2(latest[6] - latest[2] - latest[3] - latest[4] - latest[5]) : 0;
   const led = buildUndersalesLedger(op.terminal, op.company, null);
   const incomplete = !op.companyName || !op.companyAddress;
   return `
     <div id="topbar">
       <div>
         <h1>${esc(op.company)}</h1>
-        <div class="desc">${esc(termName(op.terminal))}, ${fmtRange(r.from, r.to)}</div>
+        <div class="desc">${esc(termName(op.terminal))}</div>
       </div>
-      <div class="topbar-actions">
-        ${rangeControlHtml(op.terminal)}
-        <button type="button" class="btn" id="btn-my-company-info">Company details</button>
-        <button type="button" class="btn btn-primary" id="btn-gen-statement">${ICONS.download}Download statement</button>
-      </div>
+      <div class="topbar-actions"><button type="button" class="btn" id="btn-my-company-info">Company details</button></div>
     </div>
+    ${led.outstanding > CENT ? `<p class="note bad" style="margin-bottom:20px"><b>${fmtMoney(led.outstanding)}</b> in undersales is still to be deducted from a later payout. <button type="button" class="link" data-go="undersales">See undersales</button></p>` : ''}
+    ${incomplete ? `<p class="note" style="margin-bottom:20px">Your invoices need a legal company name and billing address. Use Company details to add them.</p>` : ''}
+    ${latest ? `<div class="desk">
+      <section class="latest ${op.terminal.toLowerCase()}">
+        <div class="latest-sum"><h2>Latest payout</h2><p>${new Date(latest[1]+'T00:00:00').toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' })}</p>
+          <b>${fmtMoney(latest[6])}</b><p>${{ draft:'Still a draft, so the figures can change.', prefinalized:'Checked once. One more check before it is final.', finalized:'Final. This is the amount to expect.' }[state(latest[1])]}</p></div>
+        <div class="latest-how"><h3>How it was worked out</h3>
+          <dl class="kv">${line('Sales', latest[2])}${line('Charges', latest[3]+latest[4])}${Math.abs(latest[5]) >= 0.005 ? line('Undersales', latest[5]) : ''}${Math.abs(other) >= 0.005 ? line('Other items', other) : ''}<div class="total"><dt>Net payout</dt><dd>${lgNum(latest[6])}</dd></div></dl>
+          <button type="button" class="btn" data-my-day="${latest[1]}">See every line</button></div>
+      </section>
+      <section class="close-cal">${calendarHtml({ month, picked:null, attr:'data-my-day', stepAttr:'data-my-month', min:months[months.length-1], max:months[0],
+        cell:iso=>{ const x = byDay.get(iso); return x && { st:state(iso), value:fmtShort(x[6]), label:`${fmtMoney(x[6])}, ${STATUS_NAME[state(iso)].toLowerCase()}` }; } })}</section>
+    </div>` : ''}
+    <div class="part"><div><h2>Settlements</h2><p class="desc">${fmtRange(r.from, r.to)}${change ? `. ${change}` : ''}</p></div>
+      <div class="topbar-actions">${rangeControlHtml(op.terminal)}<button type="button" class="btn btn-primary" id="btn-gen-statement">${ICONS.download}Download statement</button></div></div>
     ${payoutStripHtml(totals, { restLabel })}
-    ${change ? `<p class="mut" style="margin-top:12px">${change}</p>` : ''}
-    ${led.outstanding > CENT ? `<p class="note bad" style="margin-top:18px"><b>${fmtMoney(led.outstanding)}</b> in undersales is still to be deducted from a later payout. <button type="button" class="link" data-go="undersales">See undersales</button></p>` : ''}
-    ${incomplete ? `<p class="note" style="margin-top:18px">Your invoices need a legal company name and billing address. Use Company details to add them.</p>` : ''}
     <div class="two side">
       <section>
         <div class="block-head"><h2>Net payout by ${weekly ? 'week' : 'day'}</h2></div>
         ${rows.length ? chartHtml('opChart', series, `Net payout by ${weekly?'week':'day'}, ${fmtRange(r.from,r.to)}`) : '<div class="empty">No settlements in these dates.</div>'}
       </section>
       <section>
-        <div class="block-head"><h2>Recent days</h2><button type="button" class="link" data-go="ledger">Open the ledger</button></div>
-        ${recent.length ? `<table class="rows"><thead><tr><th class="l">Date</th><th>Net payout (RM)</th><th class="l">Status</th></tr></thead><tbody>${recent.map(row=>{
-          const st = getEntryStatus(op.terminal, op.company, row[1]);
-          return `<tr><td class="l t">${fmtDate(row[1])}</td><td class="num b a${row[6]<0?' neg':''}">${lgNum(row[6])}</td><td class="l s"><span class="pill ${STATUS_PILL[st]}">${STATUS_NAME[st]}</span></td></tr>`; }).join('')}</tbody></table>` : '<p class="mut">Nothing recorded in these dates.</p>'}
+        <div class="block-head"><h2>Monthly statements</h2></div>
+        ${months.length ? `<ul class="months">${months.map(m=>{ const mr = allRows.filter(x=>x[1].startsWith(m));
+          return `<li><div><b>${monthName(m)}</b><span>${plural(mr.length,'day')}, ${fmtMoney(sumRows(mr).final)}</span></div><button type="button" class="btn btn-sm" data-month-pdf="${m}" aria-label="Download the ${monthName(m)} statement">${ICONS.download}PDF</button></li>`; }).join('')}</ul>` : '<p class="mut">Statements appear here once a day has been recorded.</p>'}
       </section>
     </div>`;
 }
@@ -2776,7 +2838,7 @@ function ledgerRowHtml(r, opts){
   // Both checks are local to the row on purpose — walking the operator's full
   // history here would re-run for every one of thousands of rows.
   const back = undersalesRecoveryOn(term, r[0], r[1], r) > CENT;
-  const title = opts.showCompany ? `<span class="code">${esc(term)}</span> ${esc(r[0])}` : fmtDate(r[1]);
+  const title = opts.showCompany ? `<label class="tickbox"><input type="checkbox" data-pick="${esc(key)}" aria-label="Choose ${esc(r[0])}, ${fmtDate(r[1])}"${VIEW.picked.has(key) ? ' checked' : ''}></label><span class="code">${esc(term)}</span> ${esc(r[0])}` : fmtDate(r[1]);
   const id = 'dd-' + key.replace(/[^A-Za-z0-9]/g,'-');
   return `<tr class="${recon.mismatch ? 'bad-row' : ''}" data-terminal="${term}" data-company="${esc(r[0])}" data-date="${r[1]}">
       ${opts.showDate ? `<td class="l m">${fmtDate(r[1])}</td>` : ''}
@@ -2831,7 +2893,7 @@ function adminLedgerGroupedHtml(rows){
   }
   const canFinalise = true;
   const cells = t => `<td class="num h">${lgMoney(t.sales)}</td><td class="num h">${lgMoney(t.stdCharge+t.manualCharge)}</td><td class="num h">${lgMoney(t.undersales)}</td><td class="num a">${lgNum(t.final)}</td>`;
-  const head = (k, open, label, sub) => `<td class="l t"><button type="button" class="grp-btn" data-grp-btn="${k}" aria-expanded="${open}">${ICONS.right}<span>${label}<span class="grp-sub">${sub}</span></span></button></td>`;
+  const head = (k, open, label, sub, pick) => `<td class="l t">${pick || ''}<button type="button" class="grp-btn" data-grp-btn="${k}" aria-expanded="${open}">${ICONS.right}<span>${label}<span class="grp-sub">${sub}</span></span></button></td>`;
   let body = '';
   for(const [mk, m] of months){
     const mOpen = !!VIEW.ledgerOpen['m|'+mk];
@@ -2841,7 +2903,7 @@ function adminLedgerGroupedHtml(rows){
       const dOpen = !!VIEW.ledgerOpen['d|'+dk];
       const left = drows.filter(r=>getEntryStatus(r[7], r[0], r[1]) !== 'finalized').length;
       const day = new Date(dk+'T00:00:00').toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' });
-      body += `<tr class="grp" data-grp="d|${dk}">${head('d|'+dk, dOpen, day, plural(drows.length,'operator'))}${cells(sumRows(drows))}<td class="l x" colspan="2">${left ? `<button type="button" class="link" data-fin-day="${dk}">Finalise ${left}</button>` : ''}</td></tr>`;
+      body += `<tr class="grp" data-grp="d|${dk}">${head('d|'+dk, dOpen, day, plural(drows.length,'operator'), `<label class="tickbox"><input type="checkbox" data-pick-day="${dk}" aria-label="Choose all of ${day}"></label>`)}${cells(sumRows(drows))}<td class="l x" colspan="2">${left ? `<button type="button" class="link" data-fin-day="${dk}">Finalise ${left}</button>` : ''}</td></tr>`;
       if(dOpen) body += drows.map(r=>ledgerRowHtml(r, { showCompany:true })).join('');
     }
   }
@@ -2866,16 +2928,50 @@ function operatorLedgerHtml(op){
 function sortControlHtml(){
   return `<select id="ledgerSort" class="input push" aria-label="Order"><option value="desc" ${VIEW.sortDir==='desc'?'selected':''}>Newest first</option><option value="asc" ${VIEW.sortDir==='asc'?'selected':''}>Oldest first</option></select>`;
 }
+function ledgerGridMonth(){
+  return VIEW.gridMonth || terminalsInScope().map(t=>allDatesFor(t).slice(-1)[0]).filter(Boolean).sort().pop()?.slice(0,7) || localMonth();
+}
+// A month at a glance: operators down, days across, net payout in each cell.
+function ledgerGridHtml(rows){
+  const month = ledgerGridMonth(), [y, m] = month.split('-').map(Number), n = new Date(y, m, 0).getDate();
+  const terms = terminalsInScope(), dates = terms.flatMap(t=>allDatesFor(t)).sort(), last = dates[dates.length-1] || '';
+  const days = Array.from({ length:n }, (_, i)=>`${month}-${String(i+1).padStart(2,'0')}`), canKey = adminCanAccess(currentActor().admin, 'entry');
+  const wkend = d => [0,6].includes(new Date(d+'T00:00:00').getDay()) ? ' we' : '';
+  const ops = new Map(), sums = {};
+  for(const r of rows){
+    const k = r[7]+'|'+r[0]; if(!ops.has(k)) ops.set(k, { t:r[7], c:r[0], days:{}, net:0 });
+    const o = ops.get(k); o.days[r[1]] = r; o.net += r[6]; sums[r[1]] = (sums[r[1]]||0) + r[6];
+  }
+  const list = Array.from(ops.values()).sort((a,b)=> a.t === b.t ? a.c.localeCompare(b.c) : a.t < b.t ? -1 : 1);
+  const whole = v => fmtInt(Math.round(v)), first = dates[0] || '';
+  const cell = (o, d)=>{
+    const r = o.days[d], key = `${o.t}|${o.c}|${d}`;
+    if(!r) return `<td class="gap${wkend(d)}">${canKey && d <= last ? `<button type="button" tabindex="-1" data-cell="${esc(key)}" data-gap title="${esc(o.c)}, ${fmtDate(d)}: nothing keyed in"><span class="sr">Key in ${esc(o.c)}, ${fmtDate(d)}</span></button>` : ''}</td>`;
+    const st = getEntryStatus(o.t, o.c, d), wrong = reconcileRow(o.t, o.c, d, r).mismatch;
+    const say = `${o.c}, ${fmtDate(d)}: ${fmtMoney(r[6])}, ${STATUS_NAME[st].toLowerCase()}${wrong ? ', does not match' : ''}`;
+    return `<td class="${wrong ? 'wrong' : st}${wkend(d)}"><button type="button" data-cell="${esc(key)}" title="${esc(say)}" aria-label="${esc(say)}">${whole(r[6])}</button></td>`;
+  };
+  const opId = o => (STATE.operators.find(x=>x.terminal === o.t && x.company === o.c) || {}).id;
+  return `<div class="filters grid-head"><span class="day-pick">
+      <button type="button" class="btn btn-icon" id="gridPrev" data-grid-month="${shiftMonth(month,-1)}" aria-label="Month before"${month <= first.slice(0,7) ? ' disabled' : ''}>${ICONS.back}</button>
+      <h2>${monthName(month)}</h2>
+      <button type="button" class="btn btn-icon" id="gridNext" data-grid-month="${shiftMonth(month,1)}" aria-label="Month after"${month >= last.slice(0,7) ? ' disabled' : ''}>${ICONS.right}</button></span>
+      <span class="grid-key push"><span><i class="draft"></i>Draft</span><span><i class="prefinalized"></i>Pre-finalised</span><span><i></i>Finalised</span><span><i class="wrong"></i>Does not match</span></span></div>
+    ${list.length ? `<div class="scrollx grid-wrap"><table class="month-grid"><thead><tr><th class="l">Operator</th>${days.map(d=>`<th class="${wkend(d).trim()}"><span>${new Date(d+'T00:00:00').toLocaleDateString('en-GB',{ weekday:'narrow' })}</span>${+d.slice(8)}</th>`).join('')}<th class="sum">Net payout</th></tr></thead>
+      <tbody>${list.map(o=>`<tr><th scope="row" class="l"><span class="code">${o.t}</span>${opId(o) ? `<button type="button" class="name" data-op-panel="${opId(o)}">${esc(o.c)}</button>` : esc(o.c)}</th>${days.map(d=>cell(o, d)).join('')}<td class="sum">${lgNum(o.net)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><th scope="row" class="l">Total</th>${days.map(d=>`<td class="${wkend(d).trim()}">${sums[d] === undefined ? '' : whole(sums[d])}</td>`).join('')}<td class="sum">${lgNum(list.reduce((s,o)=>s+o.net, 0))}</td></tr></tfoot></table></div>
+    <p class="mut" style="margin-top:12px">Cells show whole ringgit. Open one to see its exact figures; an empty cell opens Daily entry for that day.</p>` : ledgerEmptyHtml()}`;
+}
 // Rows the ledger is showing right now: export and finalise act on exactly these.
-function ledgerRowsShown(){
-  const terms = terminalsInScope();
+function ledgerRowsShown(anyStatus){
+  const terms = terminalsInScope(), grid = VIEW.ledgerView === 'grid';
   let rows = [];
   for(const t of terms){
-    const r = rangeForTerminal(t);
+    const r = grid ? monthRange(ledgerGridMonth()) : rangeForTerminal(t);
     rows = rows.concat(rowsForTerminal(t).filter(row=>inRange(row[1], r.from, r.to)).map(row=>[...row.slice(0,7), t]));
   }
   if(VIEW.ledgerSearch){ const q = VIEW.ledgerSearch.toLowerCase(); rows = rows.filter(r => r[0].toLowerCase().includes(q)); }
-  if(VIEW.ledgerStatus !== 'all') rows = rows.filter(r => VIEW.ledgerStatus === 'open' ? getEntryStatus(r[7], r[0], r[1]) !== 'finalized' : getEntryStatus(r[7], r[0], r[1]) === VIEW.ledgerStatus);
+  if(VIEW.ledgerStatus !== 'all' && !grid && !anyStatus) rows = rows.filter(r => VIEW.ledgerStatus === 'open' ? getEntryStatus(r[7], r[0], r[1]) !== 'finalized' : getEntryStatus(r[7], r[0], r[1]) === VIEW.ledgerStatus);
   return rows;
 }
 
@@ -3059,8 +3155,8 @@ function overviewTrendSeries(){
   if(ktmInScope()){
     const kr = ktmRange();
     const map = new Map();
-    for(const x of KTM_ROWS) if(x.entry_date>=kr.from && x.entry_date<=kr.to) map.set(x.entry_date, (map.get(x.entry_date)||0) + ktmPayable(x));
-    if(map.size) raw.push({ label: KTM_LINE.name, color: getCss(KTM_LINE.cssVar), map });
+    for(const x of ktmEntries()) if(x.day>=kr.from && x.day<=kr.to) map.set(x.day, (map.get(x.day)||0) + x.amount);
+    if(map.size) raw.push({ label: 'KTM', color: getCss('--ktm'), map });
   }
   const allDates = Array.from(new Set(raw.flatMap(s=>Array.from(s.map.keys())))).sort();
   if(!allDates.length) return [];
@@ -3104,6 +3200,126 @@ function fmtRange(from, to){
   if(from === to) return d(from, true);
   return `${d(from, from.slice(0,4) !== to.slice(0,4))} to ${d(to, true)}`;
 }
+/* ---------------- Daily close: how far each bus terminal is with one day ---------------- */
+// Opening one day from the board narrows the whole portal, so note what was chosen before.
+const scopeNow = () => ({ adminTerminal:VIEW.adminTerminal, rangeMode:VIEW.rangeMode, customFrom:VIEW.customFrom, customTo:VIEW.customTo });
+const CLOSE_STEPS = [['entry','Key in'],['reconcile','Check'],['ledger','Finalise'],['sendstatements','Send']];
+function dayClose(terminal, date){
+  const list = entryDayList(terminal, date);
+  const rows = list.filter(x=>x.row).map(x=>[...x.row.slice(0,7), terminal]);
+  const c = { total:list.length, in:rows.length, rows, open:rows.filter(r=>getEntryStatus(terminal, r[0], date) !== 'finalized'),
+    wrong:rows.filter(r=>reconcileRow(terminal, r[0], date, r).mismatch).length,
+    wait:rows.filter(r=>reconcileRow(terminal, r[0], date, r).pending).length,
+    sent:rows.filter(r=>(STATE.entries[entryKey(terminal, r[0], date)]||{}).sentAt).length,
+    net:rows.reduce((s,r)=>s+r[6], 0) };
+  const some = c.in > 0;
+  // An operator whose coach did not run has no entry, so a day that is fully finalised counts as keyed in.
+  c.done = { entry: some && (c.in === c.total || !c.open.length), reconcile: some && !c.wrong && !c.wait, ledger: some && !c.open.length, sendstatements: some && c.sent === c.in };
+  c.say = { entry: !some ? 'Nothing in yet' : c.in === c.total ? `All ${c.total} in` : `${c.in} of ${c.total} in`,
+    reconcile: !some ? 'Nothing to check yet' : c.wrong ? `${c.wrong} ${c.wrong === 1 ? 'does' : 'do'} not match` : c.wait ? `${c.wait} not settled yet` : 'All match',
+    ledger: !some ? 'Nothing to finalise yet' : c.open.length ? `${c.open.length} to finalise` : `All ${c.in} finalised`,
+    sendstatements: !some ? 'Nothing to send yet' : c.sent === c.in ? `All ${c.in} sent` : `${c.sent} of ${c.in} sent` };
+  c.now = (CLOSE_STEPS.find(([k])=>!c.done[k]) || [null])[0];
+  return c;
+}
+function latestBusDay(){ return ['KT','MS'].map(t=>allDatesFor(t).slice(-1)[0] || '').sort().pop() || localToday(); }
+function shiftMonth(period, n){ const [y,m] = period.split('-').map(Number), d = new Date(y, m-1+n, 1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+const ICON_TICK = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.500 4 4 8-9"/></svg>';
+function closeBoardHtml(day){
+  const actor = currentActor(), latest = latestBusDay(), last = latest > localToday() ? latest : localToday();
+  const line = t=>{
+    const c = dayClose(t, day);
+    return `<div class="line ${t.toLowerCase()}">
+      <div class="line-name"><h3>${esc(termName(t))}</h3><b>${c.in ? fmtMoney(c.net) : 'No payout yet'}</b></div>
+      <ol class="stations">${CLOSE_STEPS.map(([k, label])=>{
+        const st = c.done[k] ? 'done' : c.now === k ? 'now' : 'later';
+        const off = !adminCanAccess(actor.admin, k) || (k !== 'entry' && !c.in);
+        return `<li class="${st}"><button type="button" data-close-go="${t}|${k}"${off ? ' disabled' : ''}><i>${st === 'done' ? ICON_TICK : ''}</i><b>${label}</b><span>${c.say[k]}</span></button></li>`; }).join('')}</ol>
+    </div>`; };
+  return `<section class="close">
+    <div class="block-head">
+      <div><h2>Daily close</h2><p>${new Date(day+'T00:00:00').toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' })}</p></div>
+      <div class="day-pick">
+        ${day !== latest ? '<button type="button" class="link" data-close-day="">Latest day</button>' : ''}
+        <button type="button" class="btn btn-icon" data-close-step="-1" aria-label="Day before">${ICONS.back}</button>
+        <input type="date" id="closeDate" class="date-input" value="${day}" max="${last}" aria-label="Day to close">
+        <button type="button" class="btn btn-icon" data-close-step="1" aria-label="Day after"${day >= last ? ' disabled' : ''}>${ICONS.right}</button>
+      </div>
+    </div>
+    ${line('KT')}${line('MS')}
+  </section>`;
+}
+// One month, Monday first. cell(iso) says what a day holds: { st, value, label }, or null for nothing.
+const fmtShort = v => new Intl.NumberFormat('en-MY', { notation:'compact', maximumFractionDigits:1 }).format(v);
+function calendarHtml(o){
+  const [y, m] = o.month.split('-').map(Number), lead = (new Date(y, m-1, 1).getDay()+6)%7, n = new Date(y, m, 0).getDate();
+  const cells = Array.from({ length:n }, (_, i)=>{
+    const iso = `${o.month}-${String(i+1).padStart(2,'0')}`, c = o.cell(iso), cls = `${c ? c.st : 'none'}${iso === o.picked ? ' on' : ''}`;
+    const inner = `<b>${i+1}</b>${c ? `<i class="st-${c.st}">${c.st === 'finalized' ? ICON_TICK : ''}</i><span>${c.value}</span>` : ''}`;
+    const label = `${fmtDate(iso)}, ${c ? c.label : 'no entries'}`;
+    return c || o.all ? `<button type="button" class="${cls}" ${o.attr}="${iso}" title="${esc(label)}" aria-label="${esc(label)}"${iso === o.picked ? ' aria-pressed="true"' : ''}>${inner}</button>` : `<div class="${cls}">${inner}</div>`;
+  });
+  return `<div class="block-head"><h2>${monthName(o.month)}</h2><span class="day-pick">
+      <button type="button" class="btn btn-icon btn-sm" id="calPrev" ${o.stepAttr}="${shiftMonth(o.month,-1)}" aria-label="Month before"${o.month <= o.min ? ' disabled' : ''}>${ICONS.back}</button>
+      <button type="button" class="btn btn-icon btn-sm" id="calNext" ${o.stepAttr}="${shiftMonth(o.month,1)}" aria-label="Month after"${o.month >= o.max ? ' disabled' : ''}>${ICONS.right}</button></span></div>
+    <div class="cal"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>${'<div></div>'.repeat(lead)}${cells.join('')}</div>
+    <div class="cal-key">${['draft','prefinalized','finalized'].map(s=>`<span><i class="st-${s}">${s === 'finalized' ? ICON_TICK : ''}</i>${STATUS_NAME[s]}</span>`).join('')}</div>`;
+}
+// A day is only as far along as its least finished entry.
+function busDayStates(month){
+  const days = new Map(), rank = { draft:0, prefinalized:1, finalized:2 };
+  for(const t of ['KT','MS']) for(const r of rowsForTerminal(t)) if(r[1].startsWith(month)){
+    const st = getEntryStatus(t, r[0], r[1]), d = days.get(r[1]) || { st, net:0, n:0 };
+    if(rank[st] < rank[d.st]) d.st = st;
+    d.net += r[6]; d.n++; days.set(r[1], d);
+  }
+  return days;
+}
+function closeCalendarHtml(day){
+  const month = VIEW.closeMonth || day.slice(0,7), days = busDayStates(month);
+  const first = ['KT','MS'].map(t=>allDatesFor(t)[0]).filter(Boolean).sort()[0] || day;
+  return `<section class="close-cal">${calendarHtml({ month, picked:day, attr:'data-close-day', stepAttr:'data-close-month', min:first.slice(0,7), max:[latestBusDay(), localToday()].sort().pop().slice(0,7),
+    cell:iso=>{ const d = days.get(iso); return d && { st:d.st, value:fmtShort(d.net), label:`${plural(d.n,'entry','entries')}, ${fmtMoney(d.net)}, ${STATUS_NAME[d.st].toLowerCase()}` }; } })}</section>`;
+}
+// The days to hold a range against: the same days of the month before for a month,
+// otherwise the same number of days straight before it. Null when the records do not go back that far.
+function rangeBefore(r){
+  if(VIEW.rangeMode === 'all' || !r.from || !r.to || r.from > r.to) return null;
+  let from, to;
+  if(VIEW.rangeMode.startsWith('m:')){
+    const period = VIEW.rangeMode.slice(2), before = monthRange(shiftMonth(period, -1));
+    const same = before.from.slice(0,8) + r.to.slice(8);
+    from = before.from; to = r.to === monthRange(period).to || same > before.to ? before.to : same;
+  } else {
+    const days = Math.round((Date.parse(r.to) - Date.parse(r.from)) / 864e5) + 1;
+    from = shiftDate(r.from, -days); to = shiftDate(r.from, -1);
+  }
+  return from < r.minD ? null : { from, to };
+}
+function changeText(now, before, span){
+  if(Math.abs(before) < 0.005) return '';
+  const pct = (now - before) / Math.abs(before) * 100;
+  return `${Math.abs(pct) < 0.05 ? 'Same as' : `${Math.abs(pct).toFixed(1)}% ${pct > 0 ? 'more' : 'less'} than`} ${fmtRange(span.from, span.to)}`;
+}
+function sparkHtml(s){
+  const v = s ? s.points.map(p=>p.v).filter(x=>x !== null) : [];
+  if(v.length < 2) return '<div class="spark"></div>';
+  const lo = Math.min(0, ...v), hi = Math.max(...v), y = x => (38 - (x-lo)/((hi-lo)||1)*34).toFixed(1), x = i => (i/(v.length-1)*100).toFixed(2);
+  const pts = v.map((a,i)=>`${x(i)} ${y(a)}`).join('L');
+  return `<svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true" style="color:${s.color}"><path d="M0 40L${pts}L100 40Z" fill="currentColor" opacity=".12"/><path d="M${pts}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+// KTM is far larger than the others and would press their lines flat, so it joins the main chart only when it is alone.
+function mainChartSeries(series){ const rest = series.filter(s=>s.label !== 'KTM'); return rest.length ? rest : series; }
+function terminalCardHtml(x, series){
+  const sum = x.lines || [['Sales', x.sales], ['Charges', x.charges], ['Undersales', x.under]].filter(([,v])=>Math.abs(v) >= 0.005);
+  return `<article class="tcard">
+    <h3>${modTag(x.mod)}<button type="button" data-open-mod="${x.go}">${esc(x.name)}</button></h3>
+    <p class="net">${fmtMoney(x.net)}</p>
+    <p class="chg">${x.change || 'Net payout'}</p>
+    ${sparkHtml(series.find(s=>s.label === x.name))}
+    <dl>${sum.map(([k,v])=>`<div><dt>${k}</dt><dd>${lgNum(v)}</dd></div>`).join('')}</dl>
+  </article>`;
+}
 function adminOverviewHtml(){
   const terms = terminalsInScope();
   const withFerry = ferryInScope();
@@ -3118,24 +3334,24 @@ function adminOverviewHtml(){
 
   const byOp = new Map();
   for(const row of rows){ const key = row[7]+'::'+row[0]; byOp.set(key, (byOp.get(key)||0) + row[6]); }
-  const leaderboard = Array.from(byOp.entries()).map(([k,v])=>({ label:k.split('::')[1], where:termName(k.split('::')[0]), v }));
+  const leaderboard = Array.from(byOp.entries()).map(([k,v])=>{ const [t, company] = k.split('::'), op = STATE.operators.find(o=>o.terminal===t && o.company===company);
+    return { label:company, where:termName(t), v, css:t==='KT'?'--kt':'--ms', attr:op ? `data-op-panel="${op.id}"` : `data-open-mod="t:${t}"` }; });
 
   // Ferry project: same numbers, same shape.
   const fr = ferryRange();
   const fstats = !withFerry ? [] : Object.keys(FERRY_STATIONS).map(k=>({ k, f:FERRY_STATIONS[k], st:ferryStats(k, fr) }));
   for(const x of fstats){
     totals.sales += x.st.collection; totals.stdCharge += -x.st.charges; totals.undersales += -x.st.bal; totals.final += x.st.net;
-    if(x.st.net) leaderboard.push({ label:x.f.short.replace(/ \(.*/, ''), where:x.f.name, v:x.st.net });
+    if(x.st.net) leaderboard.push({ label:x.f.short.replace(/ \(.*/, ''), where:x.f.name, v:x.st.net, css:x.f.cssVar, attr:'data-open-mod="ferry"' });
   }
-  // KTM project: settlement to Tenang Capital across all lines (ETS/Intercity/Others/Komuter).
+  // KTM project: five services, all paid to one payee.
   const kr = ktmRange();
-  const kstat = withKtm ? ktmStats(kr) : null;
-  const kSettle = withKtm ? ktmSettleTotal() : 0;      // authoritative bank-in total (all 4 lines)
-  const kLines = KTM_SETTLE.length;
-  const kNet = kSettle || (kstat ? kstat.net : 0);     // fall back to komuter daily if settlement not loaded
-  if(withKtm && kNet){
+  const kLines = withKtm ? ktmLineTotals(kr) : [];
+  const kNet = round2(kLines.reduce((s,x)=>s+x[1], 0));
+  if(kLines.length){
     totals.sales += kNet; totals.final += kNet;
-    leaderboard.push({ label: kLines ? 'KTM settlement' : 'Tenang Capital', where: kLines ? 'All lines' : KTM_LINE.name, v:kNet });
+    // One payee, many times the size of any operator: ranked only when nothing else is in view.
+    if(!leaderboard.length) leaderboard.push({ label:'KTM', where:plural(kLines.length, 'service'), v:kNet, css:'--ktm', attr:'data-open-mod="ktm"' });
   }
   leaderboard.sort((a,b)=>b.v-a.v);
   const top = leaderboard.slice(0,8);
@@ -3143,21 +3359,28 @@ function adminOverviewHtml(){
 
   const series = overviewTrendSeries();
   const weekly = !!(series[0] && series[0].weekly);
+  const drawn = mainChartSeries(series);
   const list = [
-    ...terms.map(t=>{ const s = sumRows(rows.filter(r=>r[7]===t));
-      return { mod:'bus', go:'t:'+t, name:termName(t), sales:s.sales, charges:s.stdCharge+s.manualCharge, under:s.undersales, net:s.final }; }),
-    ...fstats.map(x=>({ mod:'ferry', go:'ferry', name:x.f.name, sales:x.st.collection, charges:-x.st.charges, under:-x.st.bal, net:x.st.net })),
-    ...(withKtm && kNet ? [{ mod:'ktm', go:'ktm', name: kLines ? 'KTM settlement' : KTM_LINE.name, note: kLines && VIEW.rangeMode !== 'all' ? 'All dates' : '', sales:kNet, charges:0, under:0, net:kNet }] : []),
+    ...terms.map(t=>{ const s = sumRows(rows.filter(r=>r[7]===t)), b = rangeBefore(rangeForTerminal(t));
+      return { mod:'bus', go:'t:'+t, name:termName(t), sales:s.sales, charges:s.stdCharge+s.manualCharge, under:s.undersales, net:s.final,
+        change: b && changeText(s.final, sumRows(rowsForTerminal(t).filter(r=>inRange(r[1], b.from, b.to))).final, b) }; }),
+    ...fstats.map(x=>{ const b = FERRY_ROWS.length ? rangeBefore({ ...fr, minD:ferryDates()[0] }) : null;
+      return { mod:'ferry', go:'ferry', name:x.f.name, sales:x.st.collection, charges:-x.st.charges, under:-x.st.bal, net:x.st.net, change: b && changeText(x.st.net, ferryStats(x.k, b).net, b) }; }),
+    ...(kLines.length ? [{ mod:'ktm', go:'ktm', name:'KTM', lines:kLines, net:kNet }] : []),
   ];
-  const spans = [...terms.map(rangeForTerminal), ...(withFerry && FERRY_ROWS.length ? [fr] : []), ...(withKtm && KTM_ROWS.length ? [kr] : [])].filter(r=>r.from && r.to && r.from <= r.to);
+  const spans = [...terms.map(rangeForTerminal), ...(withFerry && FERRY_ROWS.length ? [fr] : []), ...(kLines.length ? [kr] : [])].filter(r=>r.from && r.to && r.from <= r.to);
   const from = spans.map(r=>r.from).sort()[0], to = spans.map(r=>r.to).sort().pop();
   const loading = CLOUD_LOAD.entriesLoading || (withFerry && window.GoStatementLive && !FERRY_LOADED && !rows.length);
   const todo = needsAttention(rows, terms);
-  const blank = v => Math.abs(v) < 0.005 ? '<span class="dim">-</span>' : lgNum(v);
+  const day = VIEW.closeDay || latestBusDay();
+  const most = top.length ? Math.max(...top.map(o=>Math.abs(o.v))) : 0;
 
   return `
-    <div id="topbar">
-      <div><h1>Overview</h1><div class="desc">${loading && !rows.length ? 'Loading figures…' : fmtRange(from, to)}</div></div>
+    <div id="topbar"><h1>Overview</h1></div>
+    <div class="desk">${closeBoardHtml(day)}${closeCalendarHtml(day)}</div>
+
+    <div class="part">
+      <div><h2>Settlements</h2><div class="desc">${loading && !rows.length ? 'Loading figures…' : fmtRange(from, to)}${withKtm && window.GoStatementLive && !KTM_LOADED && !CLOUD_LOAD.error ? '. KTM is still loading.' : ''}</div></div>
       <div class="topbar-actions">
         ${terminalSelectHtml(true)}
         ${rangeControlHtml(terms[0] || 'KT')}
@@ -3169,7 +3392,7 @@ function adminOverviewHtml(){
     <div class="two">
       <section>
         <div class="block-head"><h2>Net payout by ${weekly ? 'week' : 'day'}</h2></div>
-        ${series.length ? chartHtml('adminChart', series, `Net payout by ${weekly?'week':'day'}, ${fmtRange(from,to)}. The figures are in the table below.`) : '<div class="empty">No payouts in these dates.</div>'}
+        ${drawn.length ? chartHtml('adminChart', drawn, `Net payout by ${weekly?'week':'day'}, ${fmtRange(from,to)}. The totals are in the terminal cards below.${drawn.length < series.length ? ' KTM has its own scale in its card.' : ''}`) : '<div class="empty">No payouts in these dates.</div>'}
       </section>
       <section>
         <div class="block-head"><h2>Needs your attention</h2></div>
@@ -3178,21 +3401,12 @@ function adminOverviewHtml(){
       </section>
     </div>
 
-    <div class="two">
-      <section>
-        <div class="block-head"><h2>By terminal</h2></div>
-        <div class="scrollx"><table class="rows">
-          <thead><tr><th class="l">Terminal</th><th>Sales (RM)</th><th>Charges</th><th>Undersales</th><th>Net payout</th></tr></thead>
-          <tbody>${list.map(x=>`<tr>
-            <td class="l t"><button type="button" class="grp-btn" data-open-mod="${x.go}">${modTag(x.mod)}<span class="b">${esc(x.name)}${x.note ? `<span class="under">${x.note}</span>` : ''}</span></button></td>
-            <td class="num m" data-l="Sales">${blank(x.sales)}</td><td class="num h">${blank(x.charges)}</td><td class="num h">${blank(x.under)}</td><td class="num b a">${lgNum(x.net)}</td></tr>`).join('')}</tbody>
-        </table></div>
-      </section>
-      <section>
-        <div class="block-head"><h2>Highest payouts</h2></div>
-        ${top.length ? `<dl class="kv">${top.map(o=>`<div><dt><span style="color:var(--ink)">${esc(o.label)}</span><span class="under">${esc(o.where)}</span></dt><dd>${fmtMoney(o.v)}</dd></div>`).join('')}</dl>` : '<p class="mut">No payouts in these dates.</p>'}
-      </section>
-    </div>
+    <div class="tcards">${list.map(x=>terminalCardHtml(x, series)).join('')}</div>
+
+    <section class="block">
+      <div class="block-head"><h2>${leaderboard.length > 1 ? 'Highest operator payouts' : 'Highest payouts'}</h2></div>
+      ${top.length ? `<ol class="rank">${top.map(o=>`<li><button type="button" ${o.attr}><span class="who-is"><b>${esc(o.label)}</b><span>${esc(o.where)}</span></span><span class="amt">${fmtMoney(o.v)}</span><i style="--w:${(Math.abs(o.v)/most*100).toFixed(1)}%;--c:var(${o.css})"></i></button></li>`).join('')}</ol>` : '<p class="mut">No payouts in these dates.</p>'}
+    </section>
   `;
 }
 const lgNum = v => fmtMoney(v).replace('RM ', '');
@@ -3240,6 +3454,11 @@ async function loadFerryLogins(){
   try{ const r = await GoStatementLive.ferryAccount('status'); FERRY_LOGINS = r.stations || {}; }catch(e){ console.warn('ferry logins', e); }
 }
 function ferryDates(){ return Array.from(new Set(FERRY_ROWS.map(r=>r.entry_date))).sort(); }
+function ferryDays(station){
+  const by = new Map();
+  for(const x of FERRY_ROWS) if(x.station === station) by.set(x.entry_date, (by.get(x.entry_date)||0) + ferryNum(x.net_payable));
+  return [...by].sort((a,b)=>a[0] < b[0] ? -1 : 1).map(([d,v])=>({ d, v }));
+}
 function ferryRange(){
   const dates = ferryDates();
   if(!dates.length) return { from:'9999-12-31', to:'0000-01-01' };
@@ -3264,24 +3483,34 @@ function ferryStats(station, r){
 }
 function ferryInScope(){ return VIEW.adminTerminal === 'ALL' || VIEW.adminTerminal === 'FERRY'; }
 
-/* ---- KTM project (Komuter Utara daily payable; same Overview shape) ---- */
-const KTM_LINE = { key:'KOMUTER_UTARA', name:'Komuter Utara', short:'KTM Komuter (Tenang Capital)', payee:'TENANG CAPITAL BERHAD', cssVar:'--ktm' };
-let KTM_ROWS = [], KTM_LOADED = false;
+/* ---- KTM project (ETS, Intercity, Others, Komuter, Komuter Utara; same Overview shape) ---- */
+let KTM_ROWS = [], KTM_SETTLE = [], KTM_LOADED = false;
 function ktmPayable(r){ return ferryNum(r.collection) + ferryNum(r.epayment_charge) + ferryNum(r.revenue_share_charge) + ferryNum(r.refund); }
 async function cloudLoadKtm(){
-  if(!window.GoStatementLive || !GoStatementLive.loadKtmKomuter) return false;
-  try{ KTM_ROWS = await GoStatementLive.loadKtmKomuter(); KTM_LOADED = true; return true; }
-  catch(e){ console.warn('GoStatement: KTM data not loaded', e); return false; }
-}
-let KTM_SETTLE = [], KTM_SETTLE_LOADED = false;
-async function cloudLoadKtmSettle(){
   if(!window.GoStatementLive || !GoStatementLive.loadKtmSettlement) return false;
-  try{ KTM_SETTLE = await GoStatementLive.loadKtmSettlement(); KTM_SETTLE_LOADED = true; return true; }
-  catch(e){ console.warn('GoStatement: KTM settlement not loaded', e); return false; }
+  // Both tables or neither: one alone would pass part of the total off as all of it.
+  try{ [KTM_ROWS, KTM_SETTLE] = await Promise.all([GoStatementLive.loadKtmKomuter(), GoStatementLive.loadKtmSettlement()]); KTM_LOADED = true; return true; }
+  catch(e){
+    console.warn('GoStatement: KTM data not loaded', e);
+    setCloudError(KTM_LOADED ? 'Could not refresh the KTM payments, so the KTM figures may be out of date.' : 'Could not load the KTM payments, so the totals below leave KTM out.');
+    return false;
+  }
 }
-function ktmSettleTotal(){ return Math.round((KTM_SETTLE.reduce((s,r)=>s+ferryNum(r.amount),0)+Number.EPSILON)*100)/100; }
+const KTM_LINES = { ETS:'ETS', INTERCITY:'Intercity', OTHERS:'Others', KOMUTER:'Komuter', KOMUTER_UTARA:'Komuter Utara' };
+// The payment reference ends in the sales day, yymmdd.
+function ktmSaleDay(r){ const m = /-(\d\d)(\d\d)(\d\d)$/.exec(r.ref || ''); return m ? `20${m[1]}-${m[2]}-${m[3]}` : r.pay_date || ''; }
+// One amount per service per sales day. Komuter Utara has its own daily figures, so its payment line only fills days they lack.
+function ktmEntries(){
+  const daily = KTM_ROWS.map(r=>({ day:r.entry_date, line:r.line, amount:ktmPayable(r) })), have = new Set(daily.map(x=>x.line+x.day));
+  return daily.concat(KTM_SETTLE.map(r=>({ day:ktmSaleDay(r), line:r.line, amount:ferryNum(r.amount) })).filter(x=>x.day && !have.has(x.line+x.day)));
+}
+function ktmLineTotals(r){
+  const by = new Map(), order = Object.keys(KTM_LINES), rank = k => (order.indexOf(k)+1) || 99;
+  for(const x of ktmEntries()) if(x.day >= r.from && x.day <= r.to) by.set(x.line, (by.get(x.line)||0) + x.amount);
+  return [...by].sort((a,b)=>rank(a[0])-rank(b[0])).map(([k,v])=>[KTM_LINES[k] || k, round2(v)]);
+}
 function ktmInScope(){ return VIEW.adminTerminal === 'ALL' || VIEW.adminTerminal === 'KTM'; }
-function ktmDates(){ return Array.from(new Set(KTM_ROWS.map(r=>r.entry_date))).sort(); }
+function ktmDates(){ return Array.from(new Set(ktmEntries().map(x=>x.day))).sort(); }
 function ktmRange(){
   const dates = ktmDates();
   if(!dates.length) return { from:'9999-12-31', to:'0000-01-01' };
@@ -3292,17 +3521,6 @@ function ktmRange(){
   if(VIEW.rangeMode === 'last7') return { from: dates[Math.max(0, dates.length-7)], to: maxD };
   if(VIEW.rangeMode === 'last30') return { from: dates[Math.max(0, dates.length-30)], to: maxD };
   return { from: minD, to: maxD };
-}
-function ktmStats(r){
-  let collection=0, charges=0, net=0;
-  for(const x of KTM_ROWS){
-    if(x.entry_date < r.from || x.entry_date > r.to) continue;
-    collection += ferryNum(x.collection);
-    charges += ferryNum(x.epayment_charge) + ferryNum(x.revenue_share_charge) + ferryNum(x.refund);
-    net += ktmPayable(x);
-  }
-  const rd = v=>Math.round((v+Number.EPSILON)*100)/100;
-  return { collection: rd(collection), charges: rd(charges), net: rd(net) };
 }
 function ferryFrameSrc(){
   const st = VIEW.ferryStation, pg = VIEW.ferryPage;
@@ -3336,27 +3554,29 @@ const FERRY_DIRECTORY = [
 function adminDirectoryHtml(){
   let ops = STATE.operators.slice();
   const showBus = VIEW.dirTerminal !== 'FERRY';
-  const showFerry = (VIEW.dirTerminal === 'ALL' || VIEW.dirTerminal === 'FERRY') && VIEW.dirShow === 'all';
+  const withFerry = VIEW.dirTerminal === 'ALL' || VIEW.dirTerminal === 'FERRY', showFerry = withFerry && (!showBus || VIEW.dirShow === 'all');
   if(VIEW.dirTerminal !== 'ALL' && VIEW.dirTerminal !== 'FERRY') ops = ops.filter(o=>o.terminal===VIEW.dirTerminal);
   if(VIEW.dirSearch){ const q = VIEW.dirSearch.toLowerCase(); ops = ops.filter(o => o.company.toLowerCase().includes(q) || (o.email||'').toLowerCase().includes(q)); }
-  if(VIEW.dirShow === 'noemail') ops = ops.filter(o=>o.active!==false && !hasRealEmail(o));
-  if(VIEW.dirShow === 'noinfo') ops = ops.filter(o=>!o.companyName || !o.companyAddress);
-  if(VIEW.dirShow === 'inactive') ops = ops.filter(o=>!o.active);
+  const found = ops, shows = { all:()=>true, noemail:o=>o.active!==false && !hasRealEmail(o), noinfo:o=>!o.companyName || !o.companyAddress, inactive:o=>!o.active };
+  ops = found.filter(shows[VIEW.dirShow]);
   ops.sort((a,b)=> opRangeTotal(b).final - opRangeTotal(a).final);
-  const ferryRows = !showFerry ? [] : FERRY_DIRECTORY.filter(f => !VIEW.dirSearch || (f.company+' '+f.station+' '+f.email).toLowerCase().includes(VIEW.dirSearch.toLowerCase()));
+  const ferryFound = !withFerry ? [] : FERRY_DIRECTORY.filter(f => !VIEW.dirSearch || (f.company+' '+f.station+' '+f.email).toLowerCase().includes(VIEW.dirSearch.toLowerCase()));
+  const ferryRows = showFerry ? ferryFound : [];
   if(showFerry && !window.__ferryLoginsReq){ window.__ferryLoginsReq = true; loadFerryLogins().then(()=>{ if(VIEW.route === 'directory') renderMain(); }); }
   const fRange = ferryRange();
   const n = (showBus ? ops.length : 0) + ferryRows.length;
+  const tab = (k, label) => `<button type="button" data-dir-show="${k}" aria-pressed="${VIEW.dirShow===k}">${label}<span>${found.filter(shows[k]).length + (k === 'all' ? ferryFound.length : 0)}</span></button>`;
   const opt = (cur, v, label) => `<option value="${v}" ${cur===v?'selected':''}>${label}</option>`;
-  const head = `<thead><tr><th class="l">Operator</th><th class="l">Terminal</th><th>Sales (RM)</th><th>Net payout</th><th class="l">Status</th><th><span class="sr">Actions</span></th></tr></thead>`;
+  const head = `<thead><tr><th class="l">Operator</th><th class="l">Terminal</th><th class="l">Last 30 days</th><th>Sales (RM)</th><th>Net payout</th><th class="l">Status</th><th><span class="sr">Actions</span></th></tr></thead>`;
 
   const busRows = !showBus ? '' : ops.map(o=>{
     const t = opRangeTotal(o);
     const infoNeeded = (!o.companyName || !o.companyAddress);
     const mail = hasRealEmail(o) ? esc(o.email) : '<span class="neg">No email yet</span>';
     return `<tr>
-        <td class="l t">${esc(o.company)}<span class="under">${mail}${infoNeeded ? ', company details missing' : ''}</span></td>
+        <td class="l t"><button type="button" class="name" data-op-panel="${o.id}">${esc(o.company)}</button><span class="under">${mail}${infoNeeded ? ', company details missing' : ''}</span></td>
         <td class="l m">${esc(termName(o.terminal))}</td>
+        <td class="l h trend">${sparkHtml(operatorTrendSeries(o, rowsFor(o.terminal, o.company).slice(-30))[0])}</td>
         <td class="num h">${lgMoney(t.sales)}</td>
         <td class="num b a">${lgMoney(t.final)}</td>
         <td class="l s">${o.active ? '<span class="pill pill-good">Active</span>' : '<span class="pill pill-neutral">Inactive</span>'}</td>
@@ -3375,6 +3595,7 @@ function adminDirectoryHtml(){
     return `<tr>
         <td class="l t">${esc(f.company)}<span class="under">${esc(f.email)}</span></td>
         <td class="l m">${esc(f.station)}</td>
+        <td class="l h trend">${sparkHtml({ color:getCss(FERRY_STATIONS[f.key].cssVar), points:ferryDays(f.key).slice(-30) })}</td>
         <td class="num h">${lgMoney(st.collection)}</td>
         <td class="num b a">${lgMoney(st.net)}</td>
         <td class="l s">${login ? '<span class="pill pill-good">Active</span>' : '<span class="pill pill-warn">No login</span>'}</td>
@@ -3389,10 +3610,10 @@ function adminDirectoryHtml(){
       <div><h1>Operators</h1><div class="desc">${plural(n,'operator')}${VIEW.rangeMode === 'all' ? '' : ', totals follow the dates chosen'}</div></div>
       <div class="topbar-actions"><button type="button" class="btn btn-primary" id="btn-add-operator">Add operator</button></div>
     </div>
+    ${showBus ? `<div class="states" role="group" aria-label="Show">${tab('all','All')}${tab('noemail','No email yet')}${tab('noinfo','Company details missing')}${tab('inactive','Inactive')}</div>` : ''}
     <div class="filters">
       <label class="search">${ICONS.search}<input type="text" class="input" id="dirSearch" aria-label="Search operator or email" placeholder="Search operator or email" value="${esc(VIEW.dirSearch)}"></label>
       <select id="dirTerminal" class="input" aria-label="Terminal">${opt(VIEW.dirTerminal,'ALL','All terminals')}${opt(VIEW.dirTerminal,'KT','Kuala Terengganu')}${opt(VIEW.dirTerminal,'MS','Melaka Sentral')}${opt(VIEW.dirTerminal,'FERRY','Ferry')}</select>
-      <select id="dirShow" class="input" aria-label="Show">${opt(VIEW.dirShow,'all','All operators')}${opt(VIEW.dirShow,'noemail','No email yet')}${opt(VIEW.dirShow,'noinfo','Company details missing')}${opt(VIEW.dirShow,'inactive','Inactive')}</select>
       ${rangeControlHtml('KT')}
     </div>
     ${n ? `<div class="scrollx"><table class="rows">${head}<tbody>${busRows}${ferryHtml}</tbody></table></div>`
@@ -3403,11 +3624,15 @@ function adminDirectoryHtml(){
    ADMIN — LEDGER (all operators, chosen terminal)
    ============================================================ */
 function adminLedgerHtml(){
-  const terms = terminalsInScope();
+  const terms = terminalsInScope(), grid = VIEW.ledgerView === 'grid';
   if(!terms.length) VIEW.adminTerminal = 'ALL';
   const dir = VIEW.sortDir === 'asc' ? 1 : -1;
   const rows = ledgerRowsShown().slice().sort((a,b)=> a[1] === b[1] ? 0 : (a[1] < b[1] ? -dir : dir));
-  const st = (v, label) => `<option value="${v}" ${VIEW.ledgerStatus===v?'selected':''}>${label}</option>`;
+  const count = { all:0, draft:0, prefinalized:0, finalized:0 };
+  for(const r of grid ? rows : ledgerRowsShown(true)){ count.all++; count[getEntryStatus(r[7], r[0], r[1])]++; }
+  count.open = count.draft + count.prefinalized;
+  const tab = (v, label) => `<button type="button" data-ledger-status="${v}" aria-pressed="${VIEW.ledgerStatus===v}">${label}<span>${fmtInt(count[v])}</span></button>`;
+  const view = (v, label) => `<button type="button" data-ledger-view="${v}" aria-pressed="${VIEW.ledgerView===v}">${label}</button>`;
   const open = rows.filter(r=>getEntryStatus(r[7], r[0], r[1]) !== 'finalized').length;
   const drafts = rows.filter(r=>getEntryStatus(r[7], r[0], r[1]) === 'draft').length;
   const searching = !!VIEW.ledgerSearch.trim();
@@ -3415,6 +3640,7 @@ function adminLedgerHtml(){
     <div id="topbar">
       <div><h1>Settlement ledger</h1><div class="desc">${plural(rows.length,'entry','entries')}, amounts in RM</div></div>
       <div class="topbar-actions">
+        <span class="seg" role="group" aria-label="Show as">${view('list','List')}${view('grid','Month grid')}</span>
         ${open ? `<span class="menu-wrap grow"><button type="button" class="btn" data-menu-btn aria-haspopup="menu" aria-expanded="false">Finalise${ICONS.down}</button>
           <span class="menu" role="menu">
             <button type="button" role="menuitem" id="btn-bulk-finalize">Finalise the ${plural(open,'open entry','open entries')} shown</button>
@@ -3424,19 +3650,21 @@ function adminLedgerHtml(){
           <span class="menu" role="menu"><button type="button" role="menuitem" id="btn-export-xls">Excel file</button><button type="button" role="menuitem" id="btn-export-csv">CSV file</button></span></span>` : ''}
       </div>
     </div>
+    ${grid ? '' : `<div class="states" role="group" aria-label="Status">${tab('all','All')}${tab('open','Not final yet')}${tab('draft','Draft')}${tab('prefinalized','Pre-finalised')}${tab('finalized','Finalised')}</div>`}
     <div class="filters">
       <label class="search">${ICONS.search}<input type="text" class="input" id="ledgerSearch" aria-label="Search operator" placeholder="Search operator" value="${esc(VIEW.ledgerSearch)}"></label>
       ${terminalSelectHtml()}
-      ${rangeControlHtml(terms[0] || 'KT')}
-      <select id="ledgerStatus" class="input" aria-label="Status">${st('all','All statuses')}${st('open','Not final yet')}${st('draft','Draft')}${st('prefinalized','Pre-finalised')}${st('finalized','Finalised')}</select>
-      ${sortControlHtml()}
+      ${grid ? '' : rangeControlHtml(terms[0] || 'KT') + sortControlHtml()}
     </div>
     ${adjustmentsSearchPanelHtml()}
-    ${searching ? ledgerTableHtml(rows, {showCompany:true}) : adminLedgerGroupedHtml(rows)}
+    ${grid ? ledgerGridHtml(rows) : searching ? ledgerTableHtml(rows, {showCompany:true}) : adminLedgerGroupedHtml(rows)}
     <div class="ledger-foot">
-      ${!searching && rows.length > 60 ? '<button type="button" class="link" id="btn-ledger-collapse">Close all days</button>' : ''}
+      ${!grid && !searching && rows.length > 60 ? '<button type="button" class="link" id="btn-ledger-collapse">Close all days</button>' : ''}
       ${VIEW.adjPanelOpen ? '' : '<button type="button" class="link" id="btn-adj-toggle">Search charges and refunds across all dates</button>'}
-    </div>`;
+    </div>
+    ${grid ? '' : `<div class="pick-bar" id="pickBar" role="region" aria-label="Chosen entries" hidden><b id="pickCount" role="status"></b>
+      <button type="button" class="btn" data-pick-do="prefinalized">Pre-finalise</button><button type="button" class="btn" data-pick-do="export">Export to Excel</button>
+      <button type="button" class="btn btn-go" data-pick-do="finalized">Finalise</button><button type="button" class="btn btn-icon" data-pick-do="clear" aria-label="Clear the choice">${ICONS.close}</button></div>`}`;
 }
 
 function adjustmentsSearchPanelHtml(){
@@ -3745,7 +3973,7 @@ let __modalReturn = null;
 function openModal(html, size){
   const body = document.getElementById('modal-body'), back = document.getElementById('modal-backdrop');
   if(!back.classList.contains('active')) __modalReturn = document.activeElement;
-  body.classList.toggle('wide', size === 'wide');
+  body.classList.toggle('wide', size === 'wide'); body.classList.toggle('side', size === 'side');
   body.innerHTML = html;
   const h = body.querySelector('h3');
   if(h){ h.id = 'modal-title'; body.setAttribute('aria-labelledby','modal-title'); }
@@ -3884,11 +4112,7 @@ function finderItems(q){
   if(acts.length) out.push({ group:'Do' }, ...acts);
   if(q){
     const ops = STATE.operators.filter(o=>match(o.company)).sort((a,b)=>a.company.localeCompare(b.company)).slice(0,12);
-    const target = can('ledger') ? 'ledger' : can('directory') ? 'directory' : null;
-    if(ops.length && target) out.push({ group:'Operators' }, ...ops.map(o=>({ icon:ICONS.directory, label:o.company, hint:termName(o.terminal), run:()=>{
-      if(target === 'ledger'){ VIEW.ledgerSearch = o.company; VIEW.ledgerStatus = 'all'; VIEW.adminTerminal = 'ALL'; VIEW.ledgerOpen = null; } else VIEW.dirSearch = o.company;
-      goTo(target);
-    } })));
+    if(ops.length && (can('ledger') || can('directory'))) out.push({ group:'Operators' }, ...ops.map(o=>({ icon:ICONS.directory, label:o.company, hint:termName(o.terminal), run:()=> openOperatorPanel(o) })));
   }
   return out;
 }
@@ -4492,7 +4716,12 @@ function renderMain(){
       if(cur && cur.getAttribute('data-src') === src) return;
       html = `<iframe id="${id}" data-src="${src}" src="${src}" title="${VIEW.route === 'ferry' ? 'Ferry' : 'KTM'}"></iframe>`;
     }
-    else html = adminOverviewHtml();
+    else {
+      const b = VIEW.closeBack;
+      if(b && JSON.stringify(scopeNow()) === JSON.stringify(b.set)) Object.assign(VIEW, b.was);
+      VIEW.closeBack = null;
+      html = adminOverviewHtml();
+    }
   }
 
   if(BUS_ROUTES.includes(VIEW.route)) VIEW.lastBusTab = VIEW.route;
@@ -4500,6 +4729,8 @@ function renderMain(){
   const pageChanged = renderIdentity !== __lastRenderIdentity;
   __lastRenderIdentity = renderIdentity;
 
+  // Leaving the KTM page: a payment may have been imported in there.
+  if(document.getElementById('ktmFrame')) cloudLoadKtm().then(ok=>{ if(ok && VIEW.route === 'overview') renderMain(); });
   const focus = pageChanged ? null : focusMark(main);
   main.className = ['ferry','ktm'].includes(VIEW.route) && !effectiveOp ? 'frame' : '';
   main.innerHTML = html;
@@ -4540,14 +4771,14 @@ function tableRoles(t){
 }
 let __lastRenderIdentity = null;
 
-function askStatus(rows, status){
+function askStatus(rows, status, done){
   if(!rows.length){ toast('Nothing to change.'); return; }
   const net = rows.reduce((s,r)=>s+r[6], 0), days = Array.from(new Set(rows.map(r=>r[1]))).sort();
-  const wrong = rows.filter(r=>reconcileRow(r[7], r[0], r[1], r).mismatch).length;
+  const recon = rows.map(r=>reconcileRow(r[7], r[0], r[1], r)), wrong = recon.filter(x=>x.mismatch).length, wait = recon.filter(x=>x.pending).length;
   const word = status === 'finalized' ? 'Finalise' : 'Pre-finalise';
   confirmBox({ title:`${word} ${plural(rows.length,'entry','entries')}?`,
-    text:`${fmtRange(days[0], days[days.length-1])}, ${fmtMoney(net)} net payout.${wrong ? ` ${plural(wrong,'payout')} in this list ${wrong===1?'does':'do'} not match. Check Reconciliation first.` : ''}`,
-    ok:word, onOk:()=> changeStatus(rows.map(r=>[r[7], r[0], r[1]]), status, `${plural(rows.length,'entry','entries')} ${status === 'finalized' ? 'finalised' : 'pre-finalised'}.`) });
+    text:`${fmtRange(days[0], days[days.length-1])}, ${fmtMoney(net)} net payout.${wrong ? ` ${plural(wrong,'payout')} in this list ${wrong===1?'does':'do'} not match. Check Reconciliation first.` : ''}${wait ? ` ${plural(wait,'entry','entries')} ${wait===1?'has':'have'} sales but no payout yet.` : ''}`,
+    ok:word, onOk:()=>{ if(done) done(); changeStatus(rows.map(r=>[r[7], r[0], r[1]]), status, `${plural(rows.length,'entry','entries')} ${status === 'finalized' ? 'finalised' : 'pre-finalised'}.`); } });
 }
 function readEntryForm(){
   const v = id => document.getElementById(id).value;
@@ -4592,7 +4823,8 @@ function saveEntry(andNext){
   const status = d.status;
   const adjustments = DRAFT_ADJUSTMENTS.filter(a=>a.label.trim() || a.amount);
   const note = DRAFT_NOTE.trim();
-  STATE.entries[entryKey(terminal, op.company, date)] = { sales, stdCharge:std, manualCharge:manual, undersales:under, final, status, adjustments, note, updatedAt: date };
+  const key = entryKey(terminal, op.company, date), sentAt = (STATE.entries[key]||{}).sentAt || null;
+  STATE.entries[key] = { sales, stdCharge:std, manualCharge:manual, undersales:under, final, status, adjustments, note, updatedAt: date, sentAt };
   DRAFT_KEY = null; DRAFT_DIRTY = false;
   persist(); invalidateRowsCache();
   let message = `${op.company} saved, net payout ${fmtMoney(final)}.`;
@@ -4713,9 +4945,10 @@ function wireEntry(){
           continue; // no cloud operator id — this row can't be saved, skip it
         }
       }
-      STATE.entries[entryKey(terminal, rec.company, rec.date)] = {
+      const key = entryKey(terminal, rec.company, rec.date);
+      STATE.entries[key] = {
         sales: rec.sales, stdCharge: rec.stdCharge, manualCharge: rec.manualCharge, undersales: rec.undersales,
-        final: rec.final, items: rec.items, status: importStatus, updatedAt: rec.date
+        final: rec.final, items: rec.items, status: importStatus, updatedAt: rec.date, sentAt: (STATE.entries[key]||{}).sentAt || null
       };
       const ok = await cloudPushEntry({
         terminal, operatorId: op.id, date: rec.date,
@@ -4734,6 +4967,34 @@ function wireEntry(){
       toast(`${plural(saved,'row')} imported${created ? `, ${plural(created,'new operator')} created` : ''}.`);
     }
   });
+}
+// Ticked ledger rows. Only rows on the page count, so a hidden tick can never be finalised by accident.
+function wirePicks(scope){
+  const bar = document.getElementById('pickBar');
+  if(!bar) return;
+  const boxes = Array.from(document.querySelectorAll('[data-pick]')), dayBoxes = document.querySelectorAll('[data-pick-day]');
+  const all = scope().rows, keyOf = r => r[7]+'|'+r[0]+'|'+r[1], byDay = new Map();
+  if(dayBoxes.length) for(const r of all) byDay.set(r[1], (byDay.get(r[1]) || []).concat(keyOf(r)));
+  const chosen = ()=> all.filter(r=>VIEW.picked.has(keyOf(r)));
+  const draw = ()=>{
+    const rows = chosen();
+    bar.hidden = !rows.length;
+    document.getElementById('pickCount').textContent = rows.length ? `${plural(rows.length,'entry','entries')} chosen, ${fmtMoney(rows.reduce((s,r)=>s+r[6], 0))}` : '';
+    boxes.forEach(b=>{ b.checked = VIEW.picked.has(b.dataset.pick); });
+    dayBoxes.forEach(b=>{ const keys = byDay.get(b.dataset.pickDay) || [], n = keys.filter(k=>VIEW.picked.has(k)).length; b.checked = n > 0 && n === keys.length; b.indeterminate = n > 0 && n < keys.length; });
+  };
+  const set = (k, on)=> on ? VIEW.picked.add(k) : VIEW.picked.delete(k);
+  document.querySelectorAll('.tickbox').forEach(l=> l.addEventListener('click', e=> e.stopPropagation()));
+  boxes.forEach(b=> b.addEventListener('change', ()=>{ set(b.dataset.pick, b.checked); draw(); }));
+  dayBoxes.forEach(b=> b.addEventListener('change', ()=>{ (byDay.get(b.dataset.pickDay) || []).forEach(k=> set(k, b.checked)); draw(); }));
+  const clear = ()=>{ VIEW.picked.clear(); draw(); };
+  bar.querySelectorAll('[data-pick-do]').forEach(b=> b.addEventListener('click', ()=>{
+    const k = b.dataset.pickDo, rows = chosen(), d = scope();
+    if(k === 'clear') clear();
+    else if(k === 'export') exportExcel(rows, d.showCompany, d.showTerminal, `${d.name}-chosen.xls`, d.title);
+    else askStatus(rows.filter(r=>{ const st = getEntryStatus(r[7], r[0], r[1]); return k === 'finalized' ? st !== 'finalized' : st === 'draft'; }), k, clear);
+  }));
+  draw();
 }
 function wireMain(actor, effectiveOp){
   const isOperatorView = !!effectiveOp;
@@ -4784,6 +5045,12 @@ function wireMain(actor, effectiveOp){
   }));
 
   if(isOperatorView){
+    document.querySelectorAll('[data-my-day]').forEach(b=> b.addEventListener('click', ()=> openRowDetailModal(effectiveOp.terminal, effectiveOp.company, b.dataset.myDay)));
+    document.querySelectorAll('[data-my-month]').forEach(b=> b.addEventListener('click', ()=>{ VIEW.opMonth = b.dataset.myMonth; renderMain(); }));
+    document.querySelectorAll('[data-month-pdf]').forEach(b=> b.addEventListener('click', ()=>{
+      const p = monthRange(b.dataset.monthPdf), last = rowsFor(effectiveOp.terminal, effectiveOp.company).slice(-1)[0][1];
+      generateStatementFor(effectiveOp.terminal, effectiveOp, 'detailed', { from:p.from, to:p.to < last ? p.to : last });
+    }));
     const chartCanvas = document.getElementById('opChart');
     if(chartCanvas){
       const r = rangeForTerminal(effectiveOp.terminal);
@@ -4792,16 +5059,38 @@ function wireMain(actor, effectiveOp){
     }
   } else {
     const adminChart = document.getElementById('adminChart');
-    if(adminChart){ const series = overviewTrendSeries(); drawLineChart(adminChart, series, { weekly: !!(series[0] && series[0].weekly) }); }
+    if(adminChart){ const series = mainChartSeries(overviewTrendSeries()); drawLineChart(adminChart, series, { weekly: !!(series[0] && series[0].weekly) }); }
     document.querySelectorAll('[data-todo]').forEach(b=> b.addEventListener('click', ()=>{
       const k = b.dataset.todo;
-      if(k === 'draft'){ VIEW.ledgerStatus = 'draft'; VIEW.ledgerSearch = ''; VIEW.ledgerOpen = null; goTo('ledger'); }
+      if(k === 'draft'){ VIEW.ledgerStatus = 'draft'; VIEW.ledgerView = 'list'; VIEW.ledgerSearch = ''; VIEW.ledgerOpen = null; goTo('ledger'); }
       if(k === 'mismatch'){ VIEW.reconcileSearch = ''; goTo('reconcile'); }
       if(k === 'noemail'){ VIEW.dirShow = 'noemail'; VIEW.dirSearch = ''; VIEW.dirTerminal = VIEW.adminTerminal in TERMINALS ? VIEW.adminTerminal : 'ALL'; goTo('directory'); }
     }));
+    document.querySelectorAll('[data-close-day]').forEach(b=> b.addEventListener('click', ()=>{ VIEW.closeDay = b.dataset.closeDay || null; if(!VIEW.closeDay) VIEW.closeMonth = null; renderMain(); }));
+    document.querySelectorAll('[data-close-month]').forEach(b=> b.addEventListener('click', ()=>{ VIEW.closeMonth = b.dataset.closeMonth; renderMain(); }));
+    const setCloseDay = d => { VIEW.closeDay = d; VIEW.closeMonth = null; renderMain(); };
+    document.querySelectorAll('[data-close-step]').forEach(b=> b.addEventListener('click', ()=> setCloseDay(shiftDate(VIEW.closeDay || latestBusDay(), +b.dataset.closeStep))));
+    const closeDate = document.getElementById('closeDate');
+    if(closeDate){
+      // Typing fires change on every digit, so typed dates wait for Enter or leaving the box.
+      let typing = false;
+      const apply = ()=>{ const d = closeDate.value; if(d && closeDate.checkValidity() && d >= '2000' && d !== (VIEW.closeDay || latestBusDay())) setCloseDay(d); };
+      closeDate.addEventListener('keydown', e=>{ if(e.key === 'Enter') apply(); else typing = true; });
+      closeDate.addEventListener('change', ()=>{ if(!typing) apply(); });
+      closeDate.addEventListener('blur', apply);
+    }
+    document.querySelectorAll('[data-close-go]').forEach(b=> b.addEventListener('click', ()=>{
+      const [t, k] = b.dataset.closeGo.split('|'), day = VIEW.closeDay || latestBusDay(), c = dayClose(t, day);
+      if(k === 'ledger' && c.open.length){ askStatus(c.open, 'finalized'); return; }
+      if(k === 'entry') VIEW.entryForm = { terminal:t, operatorId:null, date:day };
+      if(k === 'sendstatements'){ VIEW.sendStatements.terminal = t; VIEW.sendStatements.dateFrom = VIEW.sendStatements.dateTo = day; VIEW.sendStatements.selected = {}; }
+      if(k === 'reconcile' || k === 'ledger'){ const was = scopeNow(); VIEW.adminTerminal = t; VIEW.rangeMode = 'custom'; VIEW.customFrom = VIEW.customTo = day; VIEW.closeBack = { was, set:scopeNow() }; VIEW.reconcileSearch = ''; VIEW.ledgerSearch = ''; VIEW.ledgerStatus = 'all'; VIEW.ledgerView = 'list'; VIEW.ledgerOpen = null; }
+      goTo(k);
+    }));
+    document.querySelectorAll('[data-op-panel]').forEach(b=> b.addEventListener('click', ()=> openOperatorPanel(findOperatorById(b.dataset.opPanel))));
     document.querySelectorAll('[data-open-mod]').forEach(b=> b.addEventListener('click', ()=>{
       const k = b.dataset.openMod;
-      if(k.startsWith('t:')){ VIEW.adminTerminal = k.slice(2); VIEW.ledgerStatus = 'all'; VIEW.ledgerSearch = ''; VIEW.ledgerOpen = null; goTo('ledger'); } else goTo(k);
+      if(k.startsWith('t:')){ VIEW.adminTerminal = k.slice(2); VIEW.ledgerView = 'list'; VIEW.ledgerStatus = 'all'; VIEW.ledgerSearch = ''; VIEW.ledgerOpen = null; goTo('ledger'); } else goTo(k);
     }));
   }
 
@@ -4899,8 +5188,7 @@ function wireMain(actor, effectiveOp){
   });
   const dirTerminal = document.getElementById('dirTerminal');
   if(dirTerminal) dirTerminal.addEventListener('change', ()=>{ VIEW.dirTerminal = dirTerminal.value; renderMain(); });
-  const dirShow = document.getElementById('dirShow');
-  if(dirShow) dirShow.addEventListener('change', ()=>{ VIEW.dirShow = dirShow.value; renderMain(); });
+  document.querySelectorAll('[data-dir-show]').forEach(b=> b.addEventListener('click', ()=>{ VIEW.dirShow = b.dataset.dirShow; renderMain(); }));
   const addBtn = document.getElementById('btn-add-operator');
   if(addBtn) addBtn.addEventListener('click', openAddOperatorModal);
   const addAdminBtn = document.getElementById('btn-add-admin');
@@ -4945,8 +5233,18 @@ function wireMain(actor, effectiveOp){
     reader.readAsText(file);
   });
 
-  const ledgerStatus = document.getElementById('ledgerStatus');
-  if(ledgerStatus) ledgerStatus.addEventListener('change', ()=>{ VIEW.ledgerStatus = ledgerStatus.value; VIEW.ledgerOpen = null; renderMain(); });
+  document.querySelectorAll('[data-ledger-status]').forEach(b=> b.addEventListener('click', ()=>{ VIEW.ledgerStatus = b.dataset.ledgerStatus; VIEW.ledgerOpen = null; renderMain(); }));
+  document.querySelectorAll('[data-ledger-view]').forEach(b=> b.addEventListener('click', ()=>{ VIEW.ledgerView = b.dataset.ledgerView; renderMain(); }));
+  document.querySelectorAll('[data-grid-month]').forEach(b=> b.addEventListener('click', ()=>{ VIEW.gridMonth = b.dataset.gridMonth; renderMain(); }));
+  const monthGrid = document.querySelector('.month-grid');
+  if(monthGrid) monthGrid.addEventListener('click', e=>{
+    const b = e.target.closest('[data-cell]'); if(!b) return;
+    const [t, c, d] = splitDayKey(b.dataset.cell);
+    if(!b.hasAttribute('data-gap')){ openRowDetailModal(t, c, d); return; }
+    VIEW.entryForm = { terminal:t, operatorId:(STATE.operators.find(o=>o.terminal === t && o.company === c) || {}).id || null, date:d };
+    goTo('entry');
+  });
+  wirePicks(currentScopeRows);
   const ledgerClear = document.getElementById('btn-ledger-clear');
   if(ledgerClear) ledgerClear.addEventListener('click', ()=>{ VIEW.ledgerSearch = ''; VIEW.ledgerStatus = 'all'; VIEW.rangeMode = 'all'; VIEW.ledgerOpen = null; renderMain(); });
   const ledgerSearch = document.getElementById('ledgerSearch');
@@ -5012,7 +5310,7 @@ function wireMain(actor, effectiveOp){
       const id = btn.getAttribute('data-id');
       const act = btn.getAttribute('data-act');
       const op = findOperatorById(id);
-      if(act === 'view'){ VIEW.viewingAsOperatorId = id; VIEW.route='dashboard'; renderShell(); }
+      if(act === 'view'){ VIEW.viewingAsOperatorId = id; VIEW.opMonth = null; VIEW.route='dashboard'; renderShell(); }
       if(act === 'statement'){ openGenerateStatementModal(op); }
       if(act === 'editinfo'){ openOperatorInfoModal(op); }
       if(act === 'selfsignup'){
@@ -6278,6 +6576,11 @@ async function loadSendStatementsForView(){
   try{
     SEND_STATEMENTS_CACHE = await GoStatementLive.loadEntriesForRange({ terminalId, dateFrom: VIEW.sendStatements.dateFrom, dateTo: VIEW.sendStatements.dateTo });
     SEND_STATEMENTS_LOADED_KEY = key;
+    // Keep the Overview's "sent" count in step with what was just emailed.
+    for(const e of SEND_STATEMENTS_CACHE){
+      const rec = e.operators && STATE.entries[entryKey(VIEW.sendStatements.terminal, e.operators.company, e.entry_date)];
+      if(rec) rec.sentAt = e.email_sent_at || null;
+    }
   }catch(err){
     console.error('loadSendStatementsForView failed', err);
     SEND_STATEMENTS_LOAD_ERROR = err.message || 'Could not load entries.';
